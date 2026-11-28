@@ -48,19 +48,23 @@ function formatarValor(centavos, codigo) {
   });
 }
 
-// Escreve no histórico a conversão devolvida pela API de câmbio.
+// Escreve no histórico a conversão devolvida pela API de câmbio e devolve o
+// elemento criado, para se poder preencher depois a explicação da IA.
 function registarConversao(centavos, valorConvertido, taxaConvertida) {
   const linha = document.querySelector('#linha').content.cloneNode(true);
-  linha.querySelector('.valor').textContent = formatarValor(Math.round(valorConvertido * 100), destino.value);
+  const item = linha.firstElementChild;
+  item.querySelector('.valor').textContent = formatarValor(Math.round(valorConvertido * 100), destino.value);
   const texto = taxaConvertida.toLocaleString('pt-BR', { maximumFractionDigits: 6 });
-  linha.querySelector('.detalhe').textContent =
+  item.querySelector('.detalhe').textContent =
     formatarValor(centavos, origem.value) + ' · 1 ' + origem.value + ' ≈ ' + texto + ' ' + destino.value;
+  // O parágrafo .explicacao fica vazio até a IA responder.
   const agora = new Date();
-  const data = linha.querySelector('time');
+  const data = item.querySelector('time');
   data.dateTime = agora.toISOString();
   data.textContent = agora.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   document.querySelector('#vazio').hidden = true;
   document.querySelector('#historico').prepend(linha);
+  return item;
 }
 
 // Pede a conversão à Netlify Function, que consulta a API exchangerate.host.
@@ -81,6 +85,25 @@ async function pedirConversao(valor, moedaOrigem, moedaDestino) {
     throw new Error(motivo);
   }
   return dados;
+}
+
+// Pede à IA uma explicação em linguagem natural para a conversão já feita.
+// É opcional: se falhar, a conversão continua visível na página.
+async function pedirExplicacao(dados) {
+  const resposta = await fetch('/.netlify/functions/explain', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dados)
+  });
+  const corpo = await resposta.json().catch(() => null);
+  if (!resposta.ok || !corpo || corpo.ok !== true || typeof corpo.texto !== 'string') {
+    throw new Error('explicação indisponível');
+  }
+  const texto = corpo.texto.trim();
+  if (!texto) {
+    throw new Error('explicação vazia');
+  }
+  return texto;
 }
 
 form.addEventListener('submit', async (evento) => {
@@ -113,18 +136,42 @@ form.addEventListener('submit', async (evento) => {
   erro.textContent = '';
   quantia.removeAttribute('aria-invalid');
 
+  // Guardamos o item criado e os dados da conversão para, depois de libertar o
+  // botão, pedir a explicação à IA sem bloquear a interface.
+  let item = null;
+  let conversao = null;
+
   try {
     const dados = await pedirConversao(valorPedido, origem.value, destino.value);
     // Usa a taxa devolvida pela API de câmbio; se não vier, recorre à razão local como reserva.
     const taxaConvertida = Number.isFinite(dados.taxa) && dados.taxa > 0
       ? dados.taxa
       : moedas[origem.value].base / moedas[destino.value].base;
-    registarConversao(centavos, dados.valor, taxaConvertida);
+    item = registarConversao(centavos, dados.valor, taxaConvertida);
+    conversao = {
+      quantia: valorPedido,
+      valor: dados.valor,
+      taxa: taxaConvertida,
+      origem: origem.value,
+      destino: destino.value
+    };
   } catch (falha) {
     erro.textContent = 'Não foi possível converter.' +
       (falha && falha.message ? ' ' + falha.message : '') + ' Tente novamente.';
   } finally {
     botao.disabled = false;
     botao.textContent = rotulo;
+  }
+
+  // A explicação da IA é um extra: se falhar, limpamos o texto de progresso e
+  // deixamos a conversão como está.
+  if (item && conversao) {
+    const alvo = item.querySelector('.explicacao');
+    alvo.textContent = 'A gerar explicação…';
+    try {
+      alvo.textContent = await pedirExplicacao(conversao);
+    } catch {
+      alvo.textContent = '';
+    }
   }
 });
