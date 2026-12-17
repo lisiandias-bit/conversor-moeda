@@ -15,6 +15,9 @@ interface Props {
   forma: FormaPagamento;
   spread: number;
   pagamento: ReactNode;
+  /** Todas as moedas com cotação, para trocar a moeda de casa direto no campo. */
+  todas: CodigoMoeda[];
+  onTrocarCasa: (codigo: string) => void;
 }
 
 const CHAVE_LISTA = 'cambio:lista';
@@ -31,7 +34,7 @@ function lerLista(disponiveis: string[]): string[] {
 }
 
 // "Com X na minha moeda, quanto eu tenho em cada moeda?": a lista é do usuário (adiciona e remove).
-export function MultiMoedas({ disponiveis, forma, spread, pagamento }: Props) {
+export function MultiMoedas({ disponiveis, forma, spread, pagamento, todas, onTrocarCasa }: Props) {
   const { t, casa, cotar, tarifa, nomeTarifa } = useAmbiente();
   const [texto, setTexto] = useState(() => numeroParaCampo(1000));
   const [lista, setLista] = useState(() => lerLista(disponiveis));
@@ -48,10 +51,14 @@ export function MultiMoedas({ disponiveis, forma, spread, pagamento }: Props) {
       <section className="vidro bloco area-preco" aria-labelledby="titulo-multi">
         <h2 id="titulo-multi" className="titulo-bloco">{t('multi.titulo')}</h2>
         <div className="campo-valor">
-          <span className="campo-valor-fixo">
-            <Bandeira codigo={casa} />
-            <span className="seletor-codigo">{casa}</span>
-          </span>
+          {/* A moeda do valor é a moeda de casa: tocar aqui troca a mesma preferência do topo. */}
+          <SeletorMoeda
+            disponiveis={todas}
+            valor={casa}
+            titulo={t('prefs.moedaTitulo')}
+            rotuloAcessivel={(nome, codigo) => t('prefs.moedaAria', { nome, codigo })}
+            onEscolher={onTrocarCasa}
+          />
           <label className="campo-valor-entrada">
             <span className="sr-only">{t('multi.valorEm', { moeda: nomeMoeda(casa) })}</span>
             <input

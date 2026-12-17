@@ -19,6 +19,8 @@ interface Props {
   rotuloGatilho?: ReactNode;
   classeGatilho?: string;
   titulo?: string;
+  /** Rótulo para leitores de tela; recebe {nome} e {codigo}. Padrão: "Moeda: … Trocar moeda". */
+  rotuloAcessivel?: (nome: string, codigo: string) => string;
 }
 
 interface Grupo {
@@ -37,7 +39,8 @@ export function SeletorMoeda({
   ocultar = [],
   rotuloGatilho,
   classeGatilho = 'seletor-gatilho',
-  titulo
+  titulo,
+  rotuloAcessivel
 }: Props) {
   const { t, casa, cotar } = useAmbiente();
   const id = useId();
@@ -201,7 +204,13 @@ export function SeletorMoeda({
         className={classeGatilho}
         aria-haspopup="dialog"
         aria-expanded={aberto}
-        aria-label={valor ? t('seletor.trocar', { nome: nomeMoeda(valor), codigo: valor }) : undefined}
+        aria-label={
+          valor
+            ? rotuloAcessivel
+              ? rotuloAcessivel(nomeMoeda(valor), valor)
+              : t('seletor.trocar', { nome: nomeMoeda(valor), codigo: valor })
+            : undefined
+        }
         onClick={() => (aberto ? fechar() : setAberto(true))}
       >
         {valor ? (

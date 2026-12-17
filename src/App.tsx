@@ -77,7 +77,12 @@ const ROTULO_ORIGEM: Record<EstadoCotacoes['origem'], Chave> = {
   online: 'topo.status.online',
   cache: 'topo.status.cache',
   demo: 'topo.status.demo'
-};
+}
+const ROTULO_CURTO = {
+  online: 'topo.curto.online',
+  cache: 'topo.curto.cache',
+  demo: 'topo.curto.demo'
+} as const;
 
 // O idioma é o da página: cada um tem o seu endereço, como o Google recomenda.
 const IDIOMA = idiomaDaPagina(location.pathname);
@@ -130,6 +135,10 @@ export function App() {
   );
   const { t } = ambiente;
 
+  function trocarCasa(nova: string) {
+    setPrefs((p) => ({ ...p, casa: nova }));
+  }
+
   function irPara(nova: Aba) {
     setAba(nova);
     if (nova === 'multi') registrar('abaCambio');
@@ -170,11 +179,23 @@ export function App() {
         <span className="topo-acoes">
         {cotacoes && (
           <span className={`status ${cotacoes.origem}`}>
-            {t(ROTULO_ORIGEM[cotacoes.origem])}
+            <span className="status-longo">{t(ROTULO_ORIGEM[cotacoes.origem])}</span>
+            <span className="status-curto" aria-hidden="true">{t(ROTULO_CURTO[cotacoes.origem])}</span>
             <time dateTime={cotacoes.atualizadoEm}>
               {new Date(cotacoes.atualizadoEm).toLocaleString(locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
             </time>
           </span>
+        )}
+        {/* Sua moeda: uma preferência que vale para o app todo, sempre à vista e fora do caminho da tarefa. */}
+        {cotacoes && (
+          <SeletorMoeda
+            disponiveis={disponiveis}
+            valor={casa}
+            classeGatilho="seletor-gatilho moeda-topo"
+            titulo={t('prefs.moedaTitulo')}
+            rotuloAcessivel={(nome, codigo) => t('prefs.moedaAria', { nome, codigo })}
+            onEscolher={trocarCasa}
+          />
         )}
         <Instalar />
         </span>
@@ -191,19 +212,6 @@ export function App() {
             {t('hero.depois')}
           </h1>
           <p className="subtitulo">{t('hero.sub', { tarifa: ambiente.nomeTarifa })}</p>
-          <div className="preferencias">
-            {cotacoes && (
-              <div className="preferencia">
-                <span className="preferencia-rotulo">{t('prefs.moeda')}</span>
-                <SeletorMoeda
-                  disponiveis={disponiveis}
-                  valor={casa}
-                  titulo={t('prefs.moedaTitulo')}
-                  onEscolher={(nova) => setPrefs((p) => ({ ...p, casa: nova }))}
-                />
-              </div>
-            )}
-          </div>
         </div>
 
         {/* Desktop: abas em pílula acima da ferramenta. Celular: barra fixa embaixo, com o assistente no fim. */}
@@ -267,7 +275,7 @@ export function App() {
               />
             )}
             {aba === 'multi' && (
-              <MultiMoedas key={casa} disponiveis={estrangeiras} forma={prefs.forma} spread={spread} pagamento={pagamento()} />
+              <MultiMoedas key={casa} disponiveis={estrangeiras} todas={disponiveis} onTrocarCasa={trocarCasa} forma={prefs.forma} spread={spread} pagamento={pagamento()} />
             )}
             {aba === 'viagem' && (
               <Viagem
