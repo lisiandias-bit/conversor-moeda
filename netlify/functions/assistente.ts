@@ -7,7 +7,10 @@
 // A chave fica só no servidor: process.env.OPENAI_API_KEY (Netlify).
 // O modelo pode ser trocado sem mexer no código com OPENAI_MODEL.
 
+import { getStore } from '@netlify/blobs';
+import type { Context as ContextoNetlify } from '@netlify/functions';
 import { CODIGOS, FORMAS_PAGAMENTO } from '../../src/lib/config';
+import { mensagemLimite, registrarPergunta, type Armazem } from '../lib/limite';
 import {
   DEFINICOES_FERRAMENTAS,
   ErroFerramenta,
@@ -133,7 +136,13 @@ async function chamarOpenAI(chave: string, modelo: string, mensagens: unknown[])
   };
 }
 
-export default async (req: Request): Promise<Response> => {
+/** Armazém dos contadores de uso. Trocável nos testes. */
+let obterArmazem: () => Armazem = () => getStore('limite-assistente') as unknown as Armazem;
+export function definirArmazemParaTestes(fabrica: () => Armazem): void {
+  obterArmazem = fabrica;
+}
+
+export default async (req: Request, context?: Partial<ContextoNetlify>): Promise<Response> => {
   if (req.method !== 'POST') return json(405, { ok: false, erro: 'Método não permitido. Use POST.' });
 
   // trim(): um espaço ou quebra de linha colado junto com a chave faz a OpenAI responder 401.
@@ -145,6 +154,25 @@ export default async (req: Request): Promise<Response> => {
 
   const pedido = lerPedido(await req.json().catch(() => null));
   if (typeof pedido === 'string') return json(400, { ok: false, erro: pedido });
+
+  // Limite de uso: conta só pedidos válidos, antes de gastar créditos na OpenAI.
+  const ip = context?.ip || req.headers.get('x-nf-client-connection-ip') || 'desconhecido';
+  try {
+    const limite = await registrarPergunta(obterArmazem(), ip);
+    if (!limite.ok) {
+      return new Response(JSON.stringify({ ok: false, erro: mensagemLimite(limite) }), {
+        status: 429,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Retry-After': String(limite.tentarEmSegundos)
+        }
+      });
+    }
+  } catch (falha) {
+    // Se o armazém falhar, o assistente segue funcionando (o saldo pré-pago da OpenAI é o teto final).
+    console.error('Limite de uso indisponível:', falha);
+  }
 
   const modelo = process.env.OPENAI_MODEL || MODELO_PADRAO;
   const conversa: unknown[] = [{ role: 'system', content: INSTRUCOES }, ...pedido.mensagens];

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import handler from '../netlify/functions/assistente';
+import handler, { definirArmazemParaTestes } from '../netlify/functions/assistente';
+import { POR_VISITANTE } from '../netlify/lib/limite';
+import { armazemEmMemoria } from './armazem';
 
 const CONTEXTO = { taxas: { USD: 5.5, EUR: 6.4 }, spreads: { credito: 0.04 } };
 
@@ -12,7 +14,10 @@ function respostaOpenAI(message: unknown) {
 }
 
 describe('função assistente', () => {
-  beforeEach(() => vi.stubEnv('OPENAI_API_KEY', 'chave-de-teste'));
+  beforeEach(() => {
+    vi.stubEnv('OPENAI_API_KEY', 'chave-de-teste');
+    definirArmazemParaTestes(armazemEmMemoria);
+  });
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
@@ -125,5 +130,40 @@ describe('detalheOpenAI', () => {
   it('ignora corpo que não é JSON', async () => {
     const { detalheOpenAI } = await import('../netlify/functions/assistente');
     expect(detalheOpenAI('<html>erro</html>')).toBe('');
+  });
+});
+
+describe('limite de uso na função', () => {
+  beforeEach(() => vi.stubEnv('OPENAI_API_KEY', 'chave-de-teste'));
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('responde 429 sem chamar a OpenAI quando o visitante passa do limite', async () => {
+    const armazem = armazemEmMemoria();
+    definirArmazemParaTestes(() => armazem);
+    const fetchFalso = vi.fn().mockImplementation(async () => respostaOpenAI({ content: 'ok' }));
+    vi.stubGlobal('fetch', fetchFalso);
+    const corpo = { mensagens: [{ role: 'user', content: 'oi' }], taxas: CONTEXTO.taxas, spreads: CONTEXTO.spreads };
+
+    for (let i = 0; i < POR_VISITANTE; i++) {
+      expect((await handler(pedido(corpo), { ip: '1.2.3.4' })).status).toBe(200);
+    }
+    const bloqueada = await handler(pedido(corpo), { ip: '1.2.3.4' });
+    expect(bloqueada.status).toBe(429);
+    expect(bloqueada.headers.get('Retry-After')).toBeTruthy();
+    expect((await bloqueada.json()).erro).toMatch(/limite de 15 perguntas por hora/);
+    expect(fetchFalso).toHaveBeenCalledTimes(POR_VISITANTE);
+  });
+
+  it('segue funcionando se o armazém de limites falhar', async () => {
+    definirArmazemParaTestes(() => {
+      throw new Error('blobs fora do ar');
+    });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respostaOpenAI({ content: 'ok' })));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = await handler(pedido({ mensagens: [{ role: 'user', content: 'oi' }], taxas: CONTEXTO.taxas, spreads: CONTEXTO.spreads }));
+    expect(r.status).toBe(200);
   });
 });
