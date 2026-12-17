@@ -227,6 +227,31 @@ export function CustoReal({ disponiveis, forma, spread, spreads, onAdicionarGast
               <p className="sub">
                 {resultado.valorComercial > 0 ? t('custo.acrescimo', { pct: porcento(resultado.acrescimo, 1) }) : t('custo.semCusto')}
               </p>
+              {/* "Vale a pena comprar aqui?": a resposta mora junto do total, que é o número comparado. */}
+              <div className="em-casa">
+                <label htmlFor="preco-casa">{t('custo.compararCasa')}</label>
+                <input
+                  id="preco-casa"
+                  inputMode="decimal"
+                  placeholder={moeda(0, casa)}
+                  autoComplete="off"
+                  enterKeyHint="done"
+                  value={casaTexto}
+                  onChange={(e) => setCasaTexto(e.target.value)}
+                  aria-describedby="nota-casa"
+                />
+              </div>
+              {Number.isFinite(precoCasa) && precoCasa > 0 ? (
+                <p id="nota-casa" className={`veredito ${resultado.total < precoCasa ? 'bom' : 'ruim'}`}>
+                  {resultado.total < precoCasa
+                    ? t('custo.foraMaisBarato', { valor: moeda(precoCasa - resultado.total, casa), pct: porcento(1 - resultado.total / precoCasa, 1) })
+                    : resultado.total > precoCasa
+                      ? t('custo.casaMaisBarato', { valor: moeda(resultado.total - precoCasa, casa) })
+                      : t('custo.empate')}
+                </p>
+              ) : (
+                <p id="nota-casa" className="em-casa-nota">{t('custo.compararCasaNota', { moeda: casa })}</p>
+              )}
             </>
           ) : (
             <p className="dica-vazio">{t('custo.vazio', { tarifa: nomeTarifa })}</p>
@@ -308,27 +333,6 @@ export function CustoReal({ disponiveis, forma, spread, spreads, onAdicionarGast
             </ul>
           </section>
 
-          <div className="vidro bloco">
-            <label className="campo">
-              <span>{t('custo.compararCasa')}</span>
-              <input
-                inputMode="decimal"
-                placeholder={moeda(0, casa)}
-                autoComplete="off"
-                value={casaTexto}
-                onChange={(e) => setCasaTexto(e.target.value)}
-              />
-            </label>
-            {Number.isFinite(precoCasa) && precoCasa > 0 && (
-              <p className={`veredito ${resultado.total < precoCasa ? 'bom' : 'ruim'}`}>
-                {resultado.total < precoCasa
-                  ? t('custo.foraMaisBarato', { valor: moeda(precoCasa - resultado.total, casa), pct: porcento(1 - resultado.total / precoCasa, 1) })
-                  : resultado.total > precoCasa
-                    ? t('custo.casaMaisBarato', { valor: moeda(resultado.total - precoCasa, casa) })
-                    : t('custo.empate')}
-              </p>
-            )}
-          </div>
         </div>
       )}
     </div>

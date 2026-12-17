@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { criarAmbiente, ProvedorAmbiente } from './components/Ambiente';
 import { SeletorMoeda } from './components/SeletorMoeda';
 import { localeDe, moedaCasaInicial, TARIFAS_PADRAO, usaIof, type Tarifas } from './lib/casa';
-import { idiomaDaPagina, IDIOMAS, lembrarEscolhaIdioma, URL_IDIOMA } from './lib/idioma';
-import { SugestaoIdioma } from './components/SugestaoIdioma';
+import { idiomaDaPagina, IDIOMAS, URL_IDIOMA } from './lib/idioma';
+import { IconeEtiqueta, IconeFaisca, IconeMala, IconeTroca } from './components/Icones';
 import { definirLocale } from './lib/formato';
 import type { Chave } from './lib/i18n';
 import { definirIdiomaMoedas } from './lib/moedas';
-import { Assistente } from './components/Assistente';
+import { Assistente, EVENTO_ABRIR_ASSISTENTE } from './components/Assistente';
 import { CustoReal } from './components/CustoReal';
 import { MultiMoedas } from './components/MultiMoedas';
 import { Pagamento } from './components/Pagamento';
@@ -22,11 +22,14 @@ import { lerGastos, salvarGastos, type Gasto } from './lib/viagem';
 
 type Aba = 'custo' | 'multi' | 'viagem';
 
-const ABAS: { id: Aba; rotulo: Chave }[] = [
-  { id: 'custo', rotulo: 'abas.custo' },
-  { id: 'multi', rotulo: 'abas.multi' },
-  { id: 'viagem', rotulo: 'abas.viagem' }
+const ABAS: { id: Aba; rotulo: Chave; icone: ReactNode }[] = [
+  { id: 'custo', rotulo: 'abas.custo', icone: <IconeEtiqueta /> },
+  { id: 'multi', rotulo: 'abas.multi', icone: <IconeTroca /> },
+  { id: 'viagem', rotulo: 'abas.viagem', icone: <IconeMala /> }
 ];
+
+// No celular as abas viram a barra de baixo, como num app: ao trocar, a tela volta ao topo.
+const CELULAR = '(max-width: 640px)';
 type Spreads = Record<FormaPagamento, number>;
 
 const CHAVE_PREFERENCIAS = 'cambio:preferencias';
@@ -121,12 +124,17 @@ export function App() {
   );
   const { t } = ambiente;
 
+  function irPara(nova: Aba) {
+    setAba(nova);
+    if (window.matchMedia(CELULAR).matches) window.scrollTo({ top: 0 });
+  }
+
   // Setas trocam de aba, como no padrão de abas do WAI-ARIA.
   function aoTeclarAbas(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     const i = ABAS.findIndex((a) => a.id === aba);
     const proxima = ABAS[(i + (e.key === 'ArrowRight' ? 1 : ABAS.length - 1)) % ABAS.length];
-    setAba(proxima.id);
+    irPara(proxima.id);
     document.getElementById(`aba-${proxima.id}`)?.focus();
   }
 
@@ -147,7 +155,6 @@ export function App() {
     <div className="pagina">
       <div className="ambiente" aria-hidden="true" />
 
-      <SugestaoIdioma idioma={IDIOMA} />
       <header className="topo">
         <span className="logo">
           <Marca /> Escuta
@@ -191,22 +198,37 @@ export function App() {
           </div>
         </div>
 
-        <div className="abas" role="tablist" aria-label={t('abas.rotulo')} onKeyDown={aoTeclarAbas}>
-          {ABAS.map((a) => (
+        {/* Desktop: abas em pílula acima da ferramenta. Celular: barra fixa embaixo, com o assistente no fim. */}
+        <div className="navegacao">
+          <div className="abas" role="tablist" aria-label={t('abas.rotulo')} onKeyDown={aoTeclarAbas}>
+            {ABAS.map((a) => (
+              <button
+                key={a.id}
+                id={`aba-${a.id}`}
+                type="button"
+                role="tab"
+                aria-selected={aba === a.id}
+                aria-controls="painel-ferramenta"
+                tabIndex={aba === a.id ? 0 : -1}
+                onClick={() => irPara(a.id)}
+              >
+                <span className="aba-icone" aria-hidden="true">{a.icone}</span>
+                <span className="aba-rotulo">{t(a.rotulo)}</span>
+                {a.id === 'viagem' && gastos.length > 0 && <span className="contador">{gastos.length}</span>}
+              </button>
+            ))}
+          </div>
+          {cotacoes && (
             <button
-              key={a.id}
-              id={`aba-${a.id}`}
               type="button"
-              role="tab"
-              aria-selected={aba === a.id}
-              aria-controls="painel-ferramenta"
-              tabIndex={aba === a.id ? 0 : -1}
-              onClick={() => setAba(a.id)}
+              className="aba-assistente"
+              aria-controls="painel-assistente"
+              onClick={() => window.dispatchEvent(new Event(EVENTO_ABRIR_ASSISTENTE))}
             >
-              {t(a.rotulo)}
-              {a.id === 'viagem' && gastos.length > 0 && <span className="contador">{gastos.length}</span>}
+              <span className="aba-icone" aria-hidden="true"><IconeFaisca /></span>
+              <span className="aba-rotulo">{t('ia.titulo')}</span>
             </button>
-          ))}
+          )}
         </div>
 
         {erro && (
@@ -232,7 +254,7 @@ export function App() {
                 spread={spread}
                 spreads={prefs.spreads}
                 onAdicionarGasto={(g) => setGastos((lista) => [...lista, g])}
-                onVerViagem={() => setAba('viagem')}
+                onVerViagem={() => irPara('viagem')}
                 pagamento={pagamento}
               />
             )}
@@ -245,7 +267,7 @@ export function App() {
                 onRemover={(id) => setGastos((lista) => lista.filter((g) => g.id !== id))}
                 onDesfazer={(g) => setGastos((lista) => [...lista, g].sort((a, b) => a.data.localeCompare(b.data)))}
                 onLimpar={() => setGastos([])}
-                onNovaCompra={() => setAba('custo')}
+                onNovaCompra={() => irPara('custo')}
               />
             )}
           </div>
@@ -262,7 +284,6 @@ export function App() {
                 hrefLang={i.hreflang}
                 lang={i.hreflang}
                 aria-current={i.id === IDIOMA ? 'page' : undefined}
-                onClick={() => lembrarEscolhaIdioma()}
               >
                 {i.nome}
               </a>

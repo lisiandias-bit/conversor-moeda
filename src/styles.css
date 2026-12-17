@@ -647,3 +647,52 @@ body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .preferencias { margin-top: var(--e4); }
   .abas { margin: 20px 0 16px; }
 }
+
+/* "E em casa, quanto custa?" dentro do cartão do total: a comparação é com este número. */
+.em-casa {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--e3);
+  margin-top: var(--e5); padding-top: var(--e4); border-top: 1px solid rgba(244, 246, 241, .14);
+}
+.em-casa label { font-size: .92rem; font-weight: 650; color: rgba(244, 246, 241, .85); }
+.em-casa input {
+  width: 140px; min-height: 44px; padding: 0 12px; border-radius: var(--raio-sm); border: 1px solid var(--borda-forte);
+  background: rgba(0, 0, 0, .3); color: var(--texto); font: inherit; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums;
+}
+.em-casa input:focus { outline: none; border-color: var(--lima); }
+.em-casa-nota { margin-top: var(--e2); font-size: .82rem; color: rgba(244, 246, 241, .6); }
+.cartao-saldo .veredito { margin-top: var(--e3); }
+
+/* Navegação: no desktop, as abas em pílula; o atalho do assistente não aparece (a barra dele já está à vista). */
+.aba-icone, .aba-assistente { display: none; }
+
+/* Celular: barra de abas fixa embaixo, como num app (ícone e nome, 56 px). O assistente é o último item
+   e abre a conversa por cima; a barra de pergunta só aparece com a conversa aberta. */
+@media (max-width: 640px) {
+  body { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .navegacao {
+    position: fixed; z-index: var(--z-dock); left: 0; right: 0; bottom: 0;
+    display: grid; grid-template-columns: 3fr 1fr; gap: 4px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: rgba(12, 16, 13, .94); border-top: 1px solid var(--borda); backdrop-filter: blur(20px);
+  }
+  .navegacao .abas {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0; padding: 0;
+    border: 0; border-radius: 0; background: none; backdrop-filter: none;
+  }
+  .navegacao .abas button, .aba-assistente {
+    position: relative; display: grid; justify-items: center; align-content: center; gap: 3px;
+    min-height: 56px; padding: 6px 2px; border: 0; border-radius: 14px; background: none; cursor: pointer;
+    color: var(--suave); font: inherit; font-size: .72rem; font-weight: 650; line-height: 1.1;
+  }
+  .navegacao .abas button[aria-selected="true"] { background: none; color: var(--lima); }
+  .aba-icone { display: inline-grid; place-items: center; }
+  .aba-icone svg { width: 22px; height: 22px; }
+  .navegacao .abas button[aria-selected="true"] .aba-icone {
+    width: 52px; height: 28px; border-radius: 999px; background: var(--lima-suave);
+  }
+  .aba-assistente .aba-icone { width: 28px; height: 28px; border-radius: 50%; background: var(--lima); color: var(--lima-escuro); }
+  .aba-assistente .aba-icone svg { width: 16px; height: 16px; }
+  .navegacao .contador { position: absolute; top: 2px; left: calc(50% + 6px); margin: 0; min-width: 18px; height: 18px; font-size: .66rem; }
+  .dock:not(.aberto) .dock-barra { display: none; }
+  .dock.aberto { z-index: calc(var(--z-dock) + 1); }
+}
