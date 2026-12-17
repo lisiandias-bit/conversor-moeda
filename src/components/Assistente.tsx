@@ -92,6 +92,9 @@ function CartaoCalculo({ calculo }: { calculo: Calculo }) {
 
 // Assistente fixo embaixo da tela, como nos apps de chat: a barra de pergunta fica
 // sempre visível e a conversa abre num painel por cima, sem tirar a calculadora da tela.
+/** A barra de baixo do celular abre o assistente por este evento. */
+export const EVENTO_ABRIR_ASSISTENTE = 'escuta:abrir-assistente';
+
 export function Assistente({ contexto }: { contexto: Contexto }) {
   const { t, idioma, casa, cotar } = useAmbiente();
   const [mensagens, setMensagens] = useState<MensagemAssistente[]>(lerConversa);
@@ -108,6 +111,13 @@ export function Assistente({ contexto }: { contexto: Contexto }) {
   const raiz = useRef<HTMLDivElement>(null);
 
   useEffect(() => salvarConversa(mensagens), [mensagens]);
+
+  useEffect(() => {
+    // Abre sem puxar o teclado: assim os exemplos de pergunta ficam à vista.
+    const abrir = () => setAberto(true);
+    window.addEventListener(EVENTO_ABRIR_ASSISTENTE, abrir);
+    return () => window.removeEventListener(EVENTO_ABRIR_ASSISTENTE, abrir);
+  }, []);
 
   // Ao abrir o painel, pergunta ao servidor quantas perguntas ainda cabem nesta hora.
   useEffect(() => {

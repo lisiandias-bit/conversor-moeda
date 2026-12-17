@@ -37,7 +37,7 @@ Fonte: Google Search Central, "Managing multi-regional and multilingual sites" e
 Como fica no Escuta:
 
 - `/` é a versão em português e `/en/` é a versão em inglês. Cada uma tem o seu HTML, com `lang`, título, descrição e `hreflang` próprios. O `x-default` aponta para o inglês, a língua que mais gente lê entre quem não fala português.
-- **Ninguém é redirecionado.** Se o idioma do navegador for diferente do da página, aparece uma faixa discreta oferecendo a outra versão. Ela some ao fechar e não volta.
+- **Ninguém é redirecionado** e não há aviso de idioma no topo: a troca é só pelo rodapé.
 - A troca de idioma fica no rodapé, como link.
 - A moeda de casa continua vindo do idioma e da região do aparelho (en-IN → rúpia), nunca do IP, e pode ser trocada em "Sua moeda".
 - Cada versão tem o seu manifesto de app instalável, para que o app instalado a partir de `/en/` abra em inglês.
@@ -73,3 +73,14 @@ Gastos
 Rodapé: aviso legal · Português · English
 Assistente fixo embaixo
 ```
+
+## Revisão 2: navegação no celular e o preço em casa
+
+**Navegação.** O Escuta é usado como app (instalado, com 3 destinos principais). Para esse caso, o padrão de mobile é uma barra de abas fixa embaixo, com ícone e nome e 56 px de altura, em vez de abas no meio da página. No celular:
+
+- a barra tem **Quanto custa**, **Quanto rende**, **Gastos** e, no fim, **Assistente**;
+- o assistente virou um item da barra (abre a conversa por cima), porque duas faixas fixas embaixo (a pergunta e as abas) ocupariam cerca de 130 px da tela;
+- ao trocar de aba, a tela volta ao topo, como num app;
+- no desktop nada muda: abas em pílula e a barra de pergunta do assistente à vista.
+
+**"Comparar com o preço em casa".** Estava solto no fim da página, separado do número que ele compara. Virou a pergunta **"E em casa, quanto custa?"** dentro do cartão do total: a pessoa vê o total e, logo abaixo, onde compensa comprar.
