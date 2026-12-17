@@ -1,3 +1,4 @@
+import { registrar } from '../lib/metricas';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { consultarRestantes, ErroAssistente, lerConversa, perguntar, salvarConversa, type MensagemAssistente } from '../lib/assistente';
 import { construtorDitado, juntarFala, mensagemErroDitado, type Reconhecedor } from '../lib/ditado';
@@ -173,6 +174,7 @@ export function Assistente({ contexto }: { contexto: Contexto }) {
     try {
       const resposta = await perguntar(conversa, contexto, idioma, t('erro.assistente'));
       setMensagens([...conversa, resposta.mensagem]);
+      registrar('pergunta');
       if (resposta.restantes !== null) setRestantes(resposta.restantes);
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : t('ia.erro'));
