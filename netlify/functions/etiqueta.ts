@@ -21,7 +21,7 @@ const INSTRUCOES = `Você lê fotos de etiquetas de preço, cardápios e vitrine
 Devolva só o que estiver escrito na imagem:
 - preco: o preço principal do produto, como número (use ponto como separador decimal). Se houver preço promocional, use o promocional.
 - moeda: código ISO 4217. Deduza pelo símbolo e pelo contexto (idioma, país). Se só houver "$" e nada indicar o país, use a moeda sugerida pelo usuário quando ela usar "$"; senão USD.
-- descricao: o nome curto do produto (até 40 caracteres), em português, ou null.
+- descricao: o nome curto do produto (até 40 caracteres), no idioma pedido pelo usuário, ou null.
 Se não houver preço legível, devolva preco null. Nunca invente valores.`;
 
 const FORMATO = {
@@ -57,15 +57,16 @@ export default async (req: Request, context?: Partial<ContextoNetlify>): Promise
   const chave = process.env.OPENAI_API_KEY?.trim();
   if (!chave) return json(500, { ok: false, erro: 'A leitura de fotos não está configurada (falta OPENAI_API_KEY).' });
 
-  const corpo = (await req.json().catch(() => null)) as { imagem?: unknown; moedaAtual?: unknown } | null;
+  const corpo = (await req.json().catch(() => null)) as { imagem?: unknown; moedaAtual?: unknown; idioma?: unknown } | null;
+  const ingles = corpo?.idioma === 'en';
   const imagem = typeof corpo?.imagem === 'string' ? corpo.imagem : '';
   if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imagem)) {
-    return json(400, { ok: false, erro: 'Envie uma foto em JPEG, PNG ou WebP.' });
+    return json(400, { ok: false, erro: ingles ? 'Send a JPEG, PNG or WebP photo.' : 'Envie uma foto em JPEG, PNG ou WebP.' });
   }
-  if (imagem.length > MAX_IMAGEM) return json(413, { ok: false, erro: 'A foto é grande demais. Tente de novo.' });
+  if (imagem.length > MAX_IMAGEM) return json(413, { ok: false, erro: ingles ? 'The photo is too large. Try again.' : 'A foto é grande demais. Tente de novo.' });
   const moedaAtual = typeof corpo?.moedaAtual === 'string' && moedaConhecida(corpo.moedaAtual) ? corpo.moedaAtual : 'USD';
 
-  const uso = await contarUso(ipDoPedido(req, context));
+  const uso = await contarUso(ipDoPedido(req, context), ingles ? 'en' : 'pt');
   if ('bloqueio' in uso) return uso.bloqueio;
 
   const modelo = process.env.OPENAI_MODEL || MODELO_PADRAO;
@@ -81,7 +82,7 @@ export default async (req: Request, context?: Partial<ContextoNetlify>): Promise
           {
             role: 'user',
             content: [
-              { type: 'text', text: `Moeda sugerida pelo usuário: ${moedaAtual}.` },
+              { type: 'text', text: `Moeda sugerida pelo usuário: ${moedaAtual}. Idioma da descrição: ${ingles ? 'inglês' : 'português'}.` },
               // "low": a etiqueta não precisa de alta resolução, e custa bem menos.
               { type: 'image_url', image_url: { url: imagem, detail: 'low' } }
             ]
@@ -98,7 +99,10 @@ export default async (req: Request, context?: Partial<ContextoNetlify>): Promise
     const texto = dados.choices?.[0]?.message?.content;
     const leitura = limparLeitura(JSON.parse(texto ?? 'null'));
     if (leitura.preco === null) {
-      return json(422, { ok: false, erro: 'Não encontrei um preço legível na foto. Tente chegar mais perto da etiqueta.', restantes: uso.restantes });
+      const erro = ingles
+        ? "Couldn't find a readable price in the photo. Try getting closer to the tag."
+        : 'Não encontrei um preço legível na foto. Tente chegar mais perto da etiqueta.';
+      return json(422, { ok: false, erro, restantes: uso.restantes });
     }
     return json(200, { ok: true, ...leitura, restantes: uso.restantes });
   } catch (falha) {

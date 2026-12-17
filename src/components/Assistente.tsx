@@ -1,31 +1,62 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { FORMAS_PAGAMENTO } from '../lib/config';
 import { consultarRestantes, ErroAssistente, lerConversa, perguntar, salvarConversa, type MensagemAssistente } from '../lib/assistente';
 import { construtorDitado, juntarFala, mensagemErroDitado, type Reconhecedor } from '../lib/ditado';
 import type { Calculo, Contexto } from '../lib/ferramentas';
-import { cotacao as fmtCotacao, moeda, porcento } from '../lib/formato';
+import { cotacao as fmtCotacao, localeAtual, moeda, porcento } from '../lib/formato';
+import type { Tradutor } from '../lib/i18n';
+import { useAmbiente } from './Ambiente';
 import { Bandeira } from './Bandeira';
+import { TEXTOS_FORMA } from './Pagamento';
 import { IconeEnviar, IconeFaisca, IconeMicrofone, IconeNovo, IconeParar, IconeSeta } from './Icones';
 
 /** Outros pedaços do app (a leitura de fotos) avisam quantos usos da IA restam. */
 export const EVENTO_RESTANTES = 'escuta:restantes';
 
-const SUGESTOES = [
-  'Um tênis custa US$ 120 em Miami. No crédito, sai mais barato que os R$ 850 daqui?',
-  'Com R$ 2.000 na conta global, quantos euros eu tenho?',
-  'Um ramen de 1.200 ienes no Japão, no crédito: quanto dá em reais?'
-];
+/** Arredonda para um número "redondo" de dois algarismos (1.234 → 1.200), bom para exemplos. */
+function redondo(valor: number): number {
+  if (!(valor > 0)) return 0;
+  const passo = 10 ** Math.max(0, Math.floor(Math.log10(valor)) - 1);
+  return Math.round(valor / passo) * passo;
+}
+
+/** Exemplos de pergunta na moeda de casa da pessoa e no idioma dela. */
+function sugestoes(t: Tradutor, idioma: string, casa: string, cotar: (c: string) => number | undefined): string[] {
+  const lista: string[] = [];
+  const fora = casa === 'USD' ? { codigo: 'EUR', preco: 110, cidade: 'Paris' } : { codigo: 'USD', preco: 120, cidade: 'Miami' };
+  const cotacaoFora = cotar(fora.codigo);
+  if (cotacaoFora) {
+    // Em casa o mesmo tênis costuma custar uns 30% a mais (é a pergunta que a pessoa quer fazer).
+    lista.push(
+      t('ia.sugestao1', {
+        preco: moeda(fora.preco, fora.codigo, 0),
+        cidade: fora.cidade,
+        casa: moeda(redondo(fora.preco * cotacaoFora * 1.3), casa, 0)
+      })
+    );
+  }
+  const dolar = cotar('USD');
+  if (dolar) {
+    const euros = casa !== 'EUR';
+    const nomeMoeda = idioma === 'pt' ? (euros ? 'euros' : 'dólares') : euros ? 'euros' : 'dollars';
+    lista.push(t('ia.sugestao2', { valor: moeda(redondo(400 * dolar), casa, 0), moeda: nomeMoeda }));
+  }
+  if (casa !== 'JPY') lista.push(t('ia.sugestao3'));
+  return lista;
+}
 
 // Cartão com os números calculados pelo app, para o usuário conferir a resposta da IA.
 function CartaoCalculo({ calculo }: { calculo: Calculo }) {
-  const forma = FORMAS_PAGAMENTO[calculo.forma].nome;
+  const { t } = useAmbiente();
+  const forma = t(TEXTOS_FORMA[calculo.forma].nome);
+  const casa = calculo.casa;
+  const nomeTarifa = casa === 'BRL' ? t('tarifa.iof') : t('tarifa.exteriorTitulo');
   if (calculo.tipo === 'quanto_rende') {
     return (
       <div className="cartao-calculo">
-        <p className="cc-rotulo">{moeda(calculo.reais, 'BRL')} rendem</p>
+        <p className="cc-rotulo">{t('ia.rendem', { valor: moeda(calculo.valorCasa, casa) })}</p>
         <p className="cc-total">{moeda(calculo.valor, calculo.moeda)}</p>
         <p className="cc-detalhe">
-          {forma} · spread {porcento(calculo.spread, 2)} · IOF {porcento(calculo.iof)} · 1 {calculo.moeda} = {fmtCotacao(calculo.cotacao)}
+          {forma} · spread {porcento(calculo.spread, 2)} · {nomeTarifa} {porcento(calculo.tarifa)} · 1 {calculo.moeda} = {fmtCotacao(calculo.cotacao, casa)}
         </p>
       </div>
     );
@@ -33,24 +64,26 @@ function CartaoCalculo({ calculo }: { calculo: Calculo }) {
   return (
     <div className="cartao-calculo">
       <p className="cc-rotulo">
-        <Bandeira codigo={calculo.moeda} tamanho={18} /> {moeda(calculo.preco, calculo.moeda)} custam de verdade
+        <Bandeira codigo={calculo.moeda} tamanho={18} /> {t('ia.custam', { preco: moeda(calculo.preco, calculo.moeda) })}
       </p>
-      <p className="cc-total">{moeda(calculo.total, 'BRL')}</p>
+      <p className="cc-total">{moeda(calculo.total, casa)}</p>
       <dl className="cc-parcelas">
-        <div><dt>Câmbio comercial</dt><dd>{moeda(calculo.parcelas.base, 'BRL')}</dd></div>
+        <div><dt>{t('custo.comercial')}</dt><dd>{moeda(calculo.parcelas.base, casa)}</dd></div>
         {calculo.parcelas.impostoLocal > 0 && (
-          <div><dt>Imposto local {porcento(calculo.impostoLocal, 3)}</dt><dd>+ {moeda(calculo.parcelas.impostoLocal, 'BRL')}</dd></div>
+          <div><dt>{t('custo.imposto')} {porcento(calculo.impostoLocal, 3)}</dt><dd>+ {moeda(calculo.parcelas.impostoLocal, casa)}</dd></div>
         )}
-        <div><dt>Spread {porcento(calculo.spread, 2)}</dt><dd>+ {moeda(calculo.parcelas.spread, 'BRL')}</dd></div>
-        <div><dt>IOF {porcento(calculo.iof)} · {forma.toLowerCase()}</dt><dd>+ {moeda(calculo.parcelas.iof, 'BRL')}</dd></div>
+        <div><dt>Spread {porcento(calculo.spread, 2)}</dt><dd>+ {moeda(calculo.parcelas.spread, casa)}</dd></div>
+        {calculo.tarifa > 0 && (
+          <div><dt>{nomeTarifa} {porcento(calculo.tarifa)} · {forma.toLowerCase()}</dt><dd>+ {moeda(calculo.parcelas.iof, casa)}</dd></div>
+        )}
       </dl>
-      {calculo.precoBrasil !== undefined && calculo.diferenca !== undefined && (
+      {calculo.precoCasa !== undefined && calculo.diferenca !== undefined && (
         <p className={`veredito ${calculo.diferenca > 0 ? 'bom' : 'ruim'}`}>
           {calculo.diferenca > 0
-            ? `${moeda(calculo.diferenca, 'BRL')} mais barato que no Brasil (${moeda(calculo.precoBrasil, 'BRL')})`
+            ? t('ia.maisBarato', { valor: moeda(calculo.diferenca, casa), casa: moeda(calculo.precoCasa, casa) })
             : calculo.diferenca < 0
-              ? `${moeda(-calculo.diferenca, 'BRL')} mais caro que no Brasil (${moeda(calculo.precoBrasil, 'BRL')})`
-              : 'Mesmo preço do Brasil'}
+              ? t('ia.maisCaro', { valor: moeda(-calculo.diferenca, casa), casa: moeda(calculo.precoCasa, casa) })
+              : t('ia.mesmoPreco')}
         </p>
       )}
     </div>
@@ -60,6 +93,7 @@ function CartaoCalculo({ calculo }: { calculo: Calculo }) {
 // Assistente fixo embaixo da tela, como nos apps de chat: a barra de pergunta fica
 // sempre visível e a conversa abre num painel por cima, sem tirar a calculadora da tela.
 export function Assistente({ contexto }: { contexto: Contexto }) {
+  const { t, idioma, casa, cotar } = useAmbiente();
   const [mensagens, setMensagens] = useState<MensagemAssistente[]>(lerConversa);
   const [restantes, setRestantes] = useState<number | null>(null);
   const [ouvindo, setOuvindo] = useState(false);
@@ -127,11 +161,11 @@ export function Assistente({ contexto }: { contexto: Contexto }) {
     setErro('');
     setCarregando(true);
     try {
-      const resposta = await perguntar(conversa, contexto);
+      const resposta = await perguntar(conversa, contexto, idioma, t('erro.assistente'));
       setMensagens([...conversa, resposta.mensagem]);
       if (resposta.restantes !== null) setRestantes(resposta.restantes);
     } catch (falha) {
-      setErro(falha instanceof Error ? falha.message : 'Algo deu errado.');
+      setErro(falha instanceof Error ? falha.message : t('ia.erro'));
       if (falha instanceof ErroAssistente && falha.restantes !== null) setRestantes(falha.restantes);
     } finally {
       setCarregando(false);
@@ -150,14 +184,14 @@ export function Assistente({ contexto }: { contexto: Contexto }) {
       return;
     }
     const rec = new Ditado();
-    rec.lang = 'pt-BR';
+    rec.lang = localeAtual();
     rec.interimResults = true;
     rec.continuous = false;
     const antes = texto.trim();
     rec.onresult = (e) => setTexto([antes, juntarFala(e.results)].filter(Boolean).join(' '));
     rec.onerror = (e) => {
-      const mensagem = mensagemErroDitado(e.error);
-      if (mensagem) setErro(mensagem);
+      const chave = mensagemErroDitado(e.error);
+      if (chave) setErro(t(chave));
     };
     rec.onend = () => {
       setOuvindo(false);
@@ -190,21 +224,23 @@ export function Assistente({ contexto }: { contexto: Contexto }) {
         <header className="dock-topo">
           <span className="orbe" aria-hidden="true"><IconeFaisca /></span>
           <div className="dock-titulo">
-            <h2 id="titulo-assistente">Assistente</h2>
+            <h2 id="titulo-assistente">{t('ia.titulo')}</h2>
             <p>
               {restantes === null
-                ? 'As contas são feitas pelo app, com a cotação do dia.'
+                ? t('ia.contas')
                 : restantes === 0
-                  ? 'Limite desta hora atingido. As calculadoras seguem funcionando.'
-                  : `${restantes} ${restantes === 1 ? 'pergunta restante' : 'perguntas restantes'} nesta hora · contas feitas pelo app`}
+                  ? t('ia.limite')
+                  : restantes === 1
+                    ? t('ia.restante')
+                    : t('ia.restantes', { n: restantes })}
             </p>
           </div>
           {mensagens.length > 0 && (
-            <button type="button" className="icone-botao" onClick={novaConversa} aria-label="Nova conversa" title="Nova conversa">
+            <button type="button" className="icone-botao" onClick={novaConversa} aria-label={t('ia.nova')} title={t('ia.nova')}>
               <IconeNovo />
             </button>
           )}
-          <button type="button" className="icone-botao" onClick={recolher} aria-label="Recolher assistente" title="Recolher">
+          <button type="button" className="icone-botao" onClick={recolher} aria-label={t('ia.recolher')} title={t('ia.recolherCurto')}>
             <IconeSeta />
           </button>
         </header>
@@ -212,8 +248,8 @@ export function Assistente({ contexto }: { contexto: Contexto }) {
         <div className="chat-mensagens" aria-live="polite">
           {mensagens.length === 0 && (
             <div className="sugestoes">
-              <p className="nota">Pergunte do seu jeito. Por exemplo:</p>
-              {SUGESTOES.map((s) => (
+              <p className="nota">{t('ia.exemplo')}</p>
+              {sugestoes(t, idioma, casa, cotar).map((s) => (
                 <button key={s} type="button" className="sugestao" onClick={() => void enviar(s)}>
                   {s}
                 </button>
@@ -229,7 +265,7 @@ export function Assistente({ contexto }: { contexto: Contexto }) {
           ))}
 
           {carregando && (
-            <div className="balao ia digitando" role="status" aria-label="O assistente está calculando">
+            <div className="balao ia digitando" role="status" aria-label={t('ia.calculando')}>
               <span /><span /><span />
             </div>
           )}
@@ -240,14 +276,14 @@ export function Assistente({ contexto }: { contexto: Contexto }) {
 
       <form className="dock-barra" onSubmit={aoEnviar}>
         <span className="orbe pequena" aria-hidden="true"><IconeFaisca /></span>
-        <label className="sr-only" htmlFor="pergunta">Pergunte ao assistente</label>
+        <label className="sr-only" htmlFor="pergunta">{t('ia.perguntar')}</label>
         <input
           id="pergunta"
           ref={entrada}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           onFocus={() => setAberto(true)}
-          placeholder={ouvindo ? 'Ouvindo… pode falar' : 'Pergunte: um casaco de 200 euros no débito…'}
+          placeholder={ouvindo ? t('ia.ouvindo') : t('ia.placeholder')}
           maxLength={600}
           autoComplete="off"
           enterKeyHint="send"
@@ -259,13 +295,13 @@ export function Assistente({ contexto }: { contexto: Contexto }) {
             type="button"
             className={`enviar microfone${ouvindo ? ' ouvindo' : ''}`}
             onClick={alternarDitado}
-            aria-label={ouvindo ? 'Parar de ouvir' : 'Falar a pergunta'}
+            aria-label={ouvindo ? t('ia.parar') : t('ia.falar')}
             aria-pressed={ouvindo}
           >
             {ouvindo ? <IconeParar /> : <IconeMicrofone />}
           </button>
         ) : (
-          <button type="submit" className="enviar" disabled={!texto.trim() || carregando || restantes === 0} aria-label="Enviar pergunta">
+          <button type="submit" className="enviar" disabled={!texto.trim() || carregando || restantes === 0} aria-label={t('ia.enviar')}>
             <IconeEnviar />
           </button>
         )}

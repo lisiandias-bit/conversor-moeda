@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAmbiente } from './Ambiente';
 import { IconeAdicionar, IconeCompartilhar, IconeFechar, IconeInstalar } from './Icones';
+import { Negrito } from './Negrito';
 
 // Evento do Chrome/Android que permite abrir o "Instalar app" nativo.
 interface EventoInstalacao extends Event {
@@ -29,6 +31,7 @@ function detectarIos(): Plataforma {
 // Botão "Instalar o app": no Android abre o instalador nativo; no iPhone, que não tem
 // botão de instalar, mostra o passo a passo pelo menu Compartilhar do Safari.
 export function Instalar() {
+  const { t } = useAmbiente();
   const [plataforma, setPlataforma] = useState<Plataforma>(() => (jaInstalado() ? null : detectarIos()));
   const [evento, setEvento] = useState<EventoInstalacao | null>(null);
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -68,7 +71,7 @@ export function Instalar() {
   return (
     <>
       <button type="button" className="botao-instalar" onClick={() => void instalar()}>
-        <IconeInstalar /> Instalar o app
+        <IconeInstalar /> {t('instalar.botao')}
       </button>
 
       <dialog
@@ -83,42 +86,35 @@ export function Instalar() {
         <div className="folha-conteudo">
           <span className="seletor-alca" aria-hidden="true" />
           <header className="folha-topo">
-            <h2 id="titulo-instalar">Instalar no iPhone</h2>
-            <button type="button" className="icone-botao" onClick={() => dialogo.current?.close()} aria-label="Fechar">
+            <h2 id="titulo-instalar">{t('instalar.titulo')}</h2>
+            <button type="button" className="icone-botao" onClick={() => dialogo.current?.close()} aria-label={t('instalar.fechar')}>
               <IconeFechar />
             </button>
           </header>
 
           {plataforma === 'ios-outro' ? (
             <p className="folha-aviso">
-              Este navegador não deixa instalar. Copie o endereço <strong>{location.host}</strong> e abra no{' '}
-              <strong>Safari</strong>. Depois siga os passos abaixo.
+              <Negrito texto={t('instalar.outro', { host: location.host })} />
             </p>
           ) : null}
 
           <ol className="passos">
             <li>
               <span className="passo-icone"><IconeCompartilhar /></span>
-              <span>
-                Toque em <strong>Compartilhar</strong>, o quadrado com a seta para cima, na barra do Safari.
-              </span>
+              <span><Negrito texto={t('instalar.passo1')} /></span>
             </li>
             <li>
               <span className="passo-icone"><IconeAdicionar /></span>
-              <span>
-                Role a lista e toque em <strong>Adicionar à Tela de Início</strong>.
-              </span>
+              <span><Negrito texto={t('instalar.passo2')} /></span>
             </li>
             <li>
               <span className="passo-icone passo-marca" aria-hidden="true" />
-              <span>
-                Toque em <strong>Adicionar</strong>. O ícone do Escuta aparece na tela e abre mesmo sem internet.
-              </span>
+              <span><Negrito texto={t('instalar.passo3')} /></span>
             </li>
           </ol>
 
           <button type="button" className="botao-primario" onClick={() => dialogo.current?.close()}>
-            Entendi
+            {t('instalar.entendi')}
           </button>
         </div>
       </dialog>

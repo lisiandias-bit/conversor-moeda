@@ -598,3 +598,17 @@ body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) {
   .icone-botao.camera.lendo, .enviar.microfone.ouvindo { animation: none; }
 }
+
+/* Moeda de casa e idioma, logo abaixo do título */
+.preferencias { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e3); margin-top: var(--e5); }
+.preferencia { display: inline-flex; align-items: center; gap: var(--e2); }
+.preferencia-rotulo { color: var(--suave); font-size: .9rem; font-weight: 600; }
+.idiomas {
+  display: inline-flex; padding: 3px; border-radius: 999px; background: var(--vidro); border: 1px solid var(--borda);
+}
+.idiomas button {
+  min-width: 44px; min-height: 40px; padding: 0 var(--e3); border: 0; border-radius: 999px; background: none;
+  color: var(--suave); font: inherit; font-size: .85rem; font-weight: 750; letter-spacing: .04em; cursor: pointer;
+}
+.idiomas button[aria-checked="true"] { background: var(--texto); color: var(--lima-escuro); }
+.preferencias + .botao-instalar { margin-top: var(--e3); }

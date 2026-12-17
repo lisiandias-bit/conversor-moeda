@@ -1,8 +1,10 @@
 import type { FormaPagamento } from './config';
 
-/** Uma compra guardada na viagem. Os valores em reais ficam congelados na cotação do momento. */
+/** Uma compra guardada na viagem. Os valores na moeda de casa ficam congelados na cotação do momento. */
 export interface Gasto {
   id: string;
+  /** Moeda de casa em que total, base, imposto e taxas foram calculados. */
+  casa: string;
   /** ISO 8601 */
   data: string;
   descricao: string | null;
@@ -13,7 +15,7 @@ export interface Gasto {
   /** Câmbio comercial, sem nenhuma taxa. */
   base: number;
   imposto: number;
-  /** Spread + IOF: o que foi só "custo de pagar em outra moeda". */
+  /** Spread + IOF (ou taxa do cartão): o que foi só "custo de pagar em outra moeda". */
   taxas: number;
 }
 
@@ -53,7 +55,11 @@ export function resumir(gastos: Gasto[]): ResumoViagem {
 export function lerGastos(): Gasto[] {
   try {
     const salvos = JSON.parse(localStorage.getItem(CHAVE) ?? '[]');
-    return Array.isArray(salvos) ? salvos.filter((g) => typeof g?.id === 'string' && Number.isFinite(g?.total)) : [];
+    if (!Array.isArray(salvos)) return [];
+    return salvos
+      .filter((g) => typeof g?.id === 'string' && Number.isFinite(g?.total))
+      // Gastos de antes da moeda de casa existir foram todos em reais.
+      .map((g) => ({ ...g, casa: typeof g.casa === 'string' ? g.casa : 'BRL' }));
   } catch {
     return [];
   }
