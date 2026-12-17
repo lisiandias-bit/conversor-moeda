@@ -108,3 +108,23 @@ export const IconeNovo = () => (
     <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
   </svg>
 );
+
+export const IconeInstalar = () => (
+  <svg {...base} width={18} height={18}>
+    <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" />
+  </svg>
+);
+
+/** O ícone de Compartilhar do Safari (quadrado com seta para cima), para a pessoa reconhecer o botão. */
+export const IconeCompartilhar = () => (
+  <svg {...base} width={20} height={20}>
+    <path d="M12 3v12M8 7l4-4 4 4M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" />
+  </svg>
+);
+
+export const IconeAdicionar = () => (
+  <svg {...base} width={20} height={20}>
+    <rect x="4" y="4" width="16" height="16" rx="3" />
+    <path d="M12 8.5v7M8.5 12h7" />
+  </svg>
+);

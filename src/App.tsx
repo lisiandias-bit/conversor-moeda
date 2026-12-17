@@ -7,6 +7,7 @@ import { FORMAS_PAGAMENTO, type FormaPagamento } from './lib/config';
 import { carregarCotacoes, type EstadoCotacoes } from './lib/cotacoes';
 import { moedaConhecida } from './lib/moedas';
 import { Marca } from './components/Marca';
+import { Instalar } from './components/Instalar';
 
 type Aba = 'custo' | 'multi';
 
@@ -111,6 +112,7 @@ export function App() {
           <p className="subtitulo">
             Câmbio com IOF, spread do banco e imposto local: o valor que vai aparecer na sua fatura.
           </p>
+          <Instalar />
         </div>
 
         <div className="abas" role="tablist" aria-label="Ferramentas" onKeyDown={aoTeclarAbas}>
