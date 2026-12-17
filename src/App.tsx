@@ -6,6 +6,7 @@ import { Pagamento } from './components/Pagamento';
 import { FORMAS_PAGAMENTO, type FormaPagamento } from './lib/config';
 import { carregarCotacoes, type EstadoCotacoes } from './lib/cotacoes';
 import { moedaConhecida } from './lib/moedas';
+import { Marca } from './components/Marca';
 
 type Aba = 'custo' | 'multi';
 
@@ -87,7 +88,7 @@ export function App() {
 
       <header className="topo">
         <span className="logo">
-          <span className="marca" aria-hidden="true">⇄</span> Escuta
+          <Marca /> Escuta
         </span>
         {cotacoes && (
           <span className={`status ${cotacoes.origem}`}>
@@ -102,7 +103,10 @@ export function App() {
       <main>
         <div className="hero">
           <h1>
-            Quanto custa <em>de verdade</em>?
+            Quanto custa{' '}
+            {/* A etiqueta dentro da frase: o objeto que a pessoa tem na mão, na altura do texto. */}
+            <span className="etiqueta-inline" aria-hidden="true">US$ 120</span>{' '}
+            <em>de verdade</em>?
           </h1>
           <p className="subtitulo">
             Câmbio com IOF, spread do banco e imposto local: o valor que vai aparecer na sua fatura.
@@ -131,7 +135,14 @@ export function App() {
             Não foi possível carregar a cotação: {erro}
           </p>
         )}
-        {!cotacoes && !erro && <p className="nota">Carregando cotação…</p>}
+        {!cotacoes && !erro && (
+          // Esqueleto com o mesmo desenho da calculadora, para a página não pular quando a cotação chega.
+          <div className="esqueleto" role="status" aria-label="Carregando cotação">
+            <span className="esqueleto-bloco alto" />
+            <span className="esqueleto-bloco" />
+            <span className="esqueleto-bloco medio" />
+          </div>
+        )}
         {cotacoes && (
           <div id="painel-ferramenta" role="tabpanel" aria-labelledby={`aba-${aba}`}>
             {aba === 'custo' ? (
