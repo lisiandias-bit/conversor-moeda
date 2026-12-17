@@ -719,3 +719,19 @@ body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .extrato li > .bandeira { width: 32px !important; height: 32px !important; }
   .extrato-texto small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* Sua moeda no topo: compacta, sempre à vista, abre o mesmo seletor do Câmbio. */
+.status-curto { display: none; }
+.topo .seletor-gatilho.moeda-topo { min-height: 40px; padding: 4px 10px 4px 6px; gap: 6px; border-radius: 999px; font-size: .88rem; }
+.topo .moeda-topo .bandeira { width: 26px !important; height: 26px !important; }
+.topo .seletor-painel { left: auto; right: 0; }
+@media (max-width: 560px) {
+  .topo { gap: 8px; }
+  .logo { font-size: 1.2rem; }
+  .status { padding: 8px 12px; }
+  .status-longo { display: none; }
+  .status-curto { display: inline; }
+  /* "Instalar" vira só o ícone; o nome completo fica para leitores de tela. */
+  .topo .botao-instalar { width: 40px; min-height: 40px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+  .topo .botao-instalar svg { width: 18px; height: 18px; }
+}

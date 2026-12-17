@@ -98,3 +98,15 @@ Critérios: rótulo curto (cabe na barra de baixo), na palavra que o viajante us
 Ajustes de layout da mesma revisão:
 - **Desktop:** o Preço real virou duas colunas independentes (o que a pessoa informa | o resultado). Antes as linhas da grade se acoplavam e abriam um buraco embaixo do preço.
 - **Celular:** respiro entre "Sua moeda" e a tela da aba, e o topo respeita a barra de status do iPhone no app instalado.
+
+## Revisão 4: onde fica "Sua moeda"
+
+"Sua moeda" é uma preferência (vale para o app todo e quase nunca muda), não um passo da tarefa.
+
+| Achado | Princípio | Gravidade | Mudança |
+|---|---|---|---|
+| O seletor ocupava a área nobre abaixo do título, competindo com a tarefa. | H8, hierarquia visual | 2 | Saiu de baixo do título e foi para o topo, como um chip compacto ao lado do status da cotação (padrão de moeda/região no cabeçalho). |
+| No Câmbio, o "BRL" do campo parecia botão, mas não fazia nada. | Similaridade, affordance | 2–3 | Virou o mesmo seletor: tocar ali troca a mesma preferência do topo. |
+| Remover de vez esconderia um erro de detecção (ex.: iPhone em inglês mostrando dólar). | H1, H3 | — | O controle continua sempre visível em todas as abas. |
+
+No celular, o status da cotação fica curto ("Hoje", "Offline", "Demo") e "Instalar" vira só o ícone, para o topo caber em 375 px.
