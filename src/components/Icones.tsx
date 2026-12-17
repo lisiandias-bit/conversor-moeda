@@ -71,3 +71,40 @@ export const IconeEnviar = () => (
     <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
   </svg>
 );
+
+export const IconeSeta = () => (
+  <svg {...base} width={18} height={18}>
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);
+
+export const IconeBusca = () => (
+  <svg {...base} width={20} height={20}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+);
+
+export const IconeFechar = () => (
+  <svg {...base} width={20} height={20}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </svg>
+);
+
+export const IconeMais = () => (
+  <svg {...base} width={20} height={20}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
+export const IconeCheck = () => (
+  <svg {...base} width={18} height={18}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </svg>
+);
+
+export const IconeNovo = () => (
+  <svg {...base} width={20} height={20}>
+    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  </svg>
+);

@@ -9,7 +9,8 @@
 
 import { getStore } from '@netlify/blobs';
 import type { Context as ContextoNetlify } from '@netlify/functions';
-import { CODIGOS, FORMAS_PAGAMENTO } from '../../src/lib/config';
+import { FORMAS_PAGAMENTO } from '../../src/lib/config';
+import { CODIGOS_CONHECIDOS } from '../../src/lib/moedas';
 import { mensagemLimite, registrarPergunta, type Armazem } from '../lib/limite';
 import {
   DEFINICOES_FERRAMENTAS,
@@ -36,7 +37,8 @@ Responda em português do Brasil, de forma curta e direta (até 4 frases).
 Regras:
 - NUNCA faça contas de cabeça. Para qualquer valor em reais ou em moeda estrangeira, chame uma ferramenta.
 - Use apenas os números devolvidos pelas ferramentas.
-- Moedas disponíveis: ${CODIGOS.join(', ')}. Se pedirem outra, diga que ainda não há suporte.
+- Moedas: use o código ISO 4217 (ex.: USD, EUR, JPY, CLP, MXN). Se a ferramenta disser que não há cotação, avise o usuário.
+- Se o usuário citar só o país ("no Japão", "em Portugal"), use a moeda local.
 - Se a forma de pagamento não for dita, use "credito" e diga que assumiu cartão de crédito.
 - Imposto local: se o usuário citar o percentual, use-o. Se citar só o lugar, use uma estimativa conhecida
   (ex.: Flórida 7%, Nova York 8,875%, Ontário 13%) e diga que é estimativa. Na Europa e no Reino Unido o VAT já vem no preço: use 0.
@@ -68,7 +70,7 @@ function lerPedido(corpo: unknown): { mensagens: MensagemChat[]; contexto: Conte
   if (limpas.at(-1)?.role !== 'user') return 'A última mensagem precisa ser do usuário.';
 
   const taxasLimpas: Contexto['taxas'] = {};
-  for (const c of CODIGOS) {
+  for (const c of CODIGOS_CONHECIDOS) {
     const v = Number((taxas as Record<string, unknown>)?.[c]);
     if (Number.isFinite(v) && v > 0) taxasLimpas[c] = v;
   }

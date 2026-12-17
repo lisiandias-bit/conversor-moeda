@@ -1,12 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { Assistente } from './components/Assistente';
 import { CustoReal } from './components/CustoReal';
 import { MultiMoedas } from './components/MultiMoedas';
 import { Pagamento } from './components/Pagamento';
 import { FORMAS_PAGAMENTO, type FormaPagamento } from './lib/config';
 import { carregarCotacoes, type EstadoCotacoes } from './lib/cotacoes';
+import { moedaConhecida } from './lib/moedas';
 
-type Aba = 'custo' | 'multi' | 'assistente';
+type Aba = 'custo' | 'multi';
+
+const ABAS: { id: Aba; rotulo: string }[] = [
+  { id: 'custo', rotulo: 'Uma compra' },
+  { id: 'multi', rotulo: 'Várias moedas' }
+];
 type Spreads = Record<FormaPagamento, number>;
 
 const CHAVE_PREFERENCIAS = 'cambio:preferencias';
@@ -50,6 +56,21 @@ export function App() {
     localStorage.setItem(CHAVE_PREFERENCIAS, JSON.stringify(prefs));
   }, [prefs]);
 
+  // Só moedas que o app conhece e para as quais a API devolveu cotação.
+  const disponiveis = useMemo(
+    () => (cotacoes ? Object.keys(cotacoes.taxas).filter((c) => moedaConhecida(c) && cotacoes.taxas[c] > 0) : []),
+    [cotacoes]
+  );
+
+  // Setas trocam de aba, como no padrão de abas do WAI-ARIA.
+  function aoTeclarAbas(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const i = ABAS.findIndex((a) => a.id === aba);
+    const proxima = ABAS[(i + (e.key === 'ArrowRight' ? 1 : ABAS.length - 1)) % ABAS.length];
+    setAba(proxima.id);
+    document.getElementById(`aba-${proxima.id}`)?.focus();
+  }
+
   const spread = prefs.spreads[prefs.forma];
   const pagamento = (
     <Pagamento
@@ -88,17 +109,22 @@ export function App() {
           </p>
         </div>
 
-        <nav className="abas" aria-label="Ferramentas">
-          <button type="button" aria-pressed={aba === 'custo'} onClick={() => setAba('custo')}>
-            Uma compra
-          </button>
-          <button type="button" aria-pressed={aba === 'multi'} onClick={() => setAba('multi')}>
-            Várias moedas
-          </button>
-          <button type="button" aria-pressed={aba === 'assistente'} onClick={() => setAba('assistente')}>
-            Assistente
-          </button>
-        </nav>
+        <div className="abas" role="tablist" aria-label="Ferramentas" onKeyDown={aoTeclarAbas}>
+          {ABAS.map((a) => (
+            <button
+              key={a.id}
+              id={`aba-${a.id}`}
+              type="button"
+              role="tab"
+              aria-selected={aba === a.id}
+              aria-controls="painel-ferramenta"
+              tabIndex={aba === a.id ? 0 : -1}
+              onClick={() => setAba(a.id)}
+            >
+              {a.rotulo}
+            </button>
+          ))}
+        </div>
 
         {erro && (
           <p className="erro vidro bloco" role="alert">
@@ -106,20 +132,22 @@ export function App() {
           </p>
         )}
         {!cotacoes && !erro && <p className="nota">Carregando cotação…</p>}
-        {cotacoes && aba === 'custo' && (
-          <CustoReal taxas={cotacoes.taxas} forma={prefs.forma} spread={spread} pagamento={pagamento} />
-        )}
-        {cotacoes && aba === 'assistente' && (
-          <Assistente contexto={{ taxas: cotacoes.taxas, spreads: prefs.spreads }} />
-        )}
-        {cotacoes && aba === 'multi' && (
-          <MultiMoedas taxas={cotacoes.taxas} forma={prefs.forma} spread={spread} pagamento={pagamento} />
+        {cotacoes && (
+          <div id="painel-ferramenta" role="tabpanel" aria-labelledby={`aba-${aba}`}>
+            {aba === 'custo' ? (
+              <CustoReal taxas={cotacoes.taxas} disponiveis={disponiveis} forma={prefs.forma} spread={spread} pagamento={pagamento} />
+            ) : (
+              <MultiMoedas taxas={cotacoes.taxas} disponiveis={disponiveis} forma={prefs.forma} spread={spread} pagamento={pagamento} />
+            )}
+          </div>
         )}
 
         <p className="rodape">
           Valores estimados. O IOF segue o Decreto 12.499/2025; confira as taxas do seu banco. Não é recomendação financeira.
         </p>
       </main>
+
+      {cotacoes && <Assistente contexto={{ taxas: cotacoes.taxas, spreads: prefs.spreads }} />}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { FORMAS_PAGAMENTO, type FormaPagamento } from '../lib/config';
 import { estiloFaixa, porcento } from '../lib/formato';
-import { IconeCartao, IconeGlobo, IconeNotas } from './Icones';
+import { IconeCartao, IconeCheck, IconeGlobo, IconeNotas } from './Icones';
 
 interface Props {
   forma: FormaPagamento;
@@ -40,6 +40,7 @@ export function Pagamento({ forma, spread, onForma, onSpread }: Props) {
           >
             <span className="tile-icone">{ICONES[chave]}</span>
             <span>{CURTO[chave]}</span>
+            <span className="tile-check" aria-hidden="true"><IconeCheck /></span>
           </button>
         ))}
       </div>
@@ -47,22 +48,29 @@ export function Pagamento({ forma, spread, onForma, onSpread }: Props) {
         {perfil.descricao} · IOF {porcento(perfil.iof)}
       </p>
 
-      <label className="faixa">
-        <span>
-          Spread do seu banco <strong>{porcento(spread, 2)}</strong>
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={0.08}
-          step={0.0025}
-          value={spread}
-          onChange={(e) => onSpread(Number(e.target.value))}
-          aria-valuetext={porcento(spread, 2)}
-          style={estiloFaixa(spread, 0.08)}
-        />
-      </label>
-      <p className="nota">Diferença entre a cotação comercial e a que o seu banco cobra.</p>
+      {/* O spread é um ajuste fino: fica recolhido, com o valor atual visível. */}
+      <details className="ajuste">
+        <summary>
+          <span>Ajustar taxa do banco</span>
+          <span className="ajuste-valor">spread {porcento(spread, 2)}</span>
+        </summary>
+        <label className="faixa">
+          <span>
+            Spread do seu banco <strong>{porcento(spread, 2)}</strong>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={0.08}
+            step={0.0025}
+            value={spread}
+            onChange={(e) => onSpread(Number(e.target.value))}
+            aria-valuetext={porcento(spread, 2)}
+            style={estiloFaixa(spread, 0.08)}
+          />
+        </label>
+        <p className="nota">É a diferença entre a cotação comercial e a que o seu banco cobra. Confira no app do banco.</p>
+      </details>
     </fieldset>
   );
 }

@@ -1,3 +1,5 @@
+import { CODIGOS_CONHECIDOS } from '../../src/lib/moedas';
+
 // Netlify Function: devolve a cotação comercial de várias moedas em reais.
 //
 // Usa o endpoint /live da API exchangerate.host (APILayer). A chave fica só no
@@ -9,7 +11,8 @@
 // 12 horas na CDN da Netlify (e na memória da função): no máximo ~60 chamadas/mês.
 
 const ENDPOINT = 'https://api.exchangerate.host/live';
-const MOEDAS = ['USD', 'EUR', 'GBP', 'ARS', 'CAD'];
+// Todas as moedas do catálogo do app. A API devolve todas numa chamada só,
+// então ter 160 moedas não gasta mais requisições do plano.
 const CACHE_SEGUNDOS = 12 * 60 * 60;
 
 interface Cotacoes {
@@ -54,10 +57,8 @@ export default async (req: Request): Promise<Response> => {
   }
 
   // O plano gratuito só aceita USD como base; as outras moedas são cruzadas via USD.
-  const parametros = new URLSearchParams({
-    access_key: chave,
-    currencies: ['BRL', ...MOEDAS.filter((m) => m !== 'USD')].join(',')
-  });
+  // Sem o parâmetro "currencies", a API devolve todas as moedas que conhece.
+  const parametros = new URLSearchParams({ access_key: chave });
 
   try {
     const resposta = await fetch(`${ENDPOINT}?${parametros}`);
@@ -78,7 +79,7 @@ export default async (req: Request): Promise<Response> => {
     }
 
     const taxas: Record<string, number> = {};
-    for (const moeda of MOEDAS) {
+    for (const moeda of CODIGOS_CONHECIDOS) {
       const usdMoeda = moeda === 'USD' ? 1 : Number(dados.quotes[`USD${moeda}`]);
       if (Number.isFinite(usdMoeda) && usdMoeda > 0) {
         taxas[moeda] = usdBrl / usdMoeda;

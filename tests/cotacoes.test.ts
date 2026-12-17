@@ -7,7 +7,7 @@ const RESPOSTA_LIVE = {
   privacy: 'https://currencylayer.com/privacy',
   timestamp: 1797526819,
   source: 'USD',
-  quotes: { USDBRL: 5.755956, USDEUR: 0.93482, USDGBP: 0.78261, USDARS: 1618.912805, USDCAD: 1.44645 }
+  quotes: { USDBRL: 5.755956, USDEUR: 0.93482, USDGBP: 0.78261, USDARS: 1618.912805, USDCAD: 1.44645, USDJPY: 155.2, USDXAU: 0.00024, USDBTC: 0.0000105 }
 };
 
 // A função guarda cache em memória: reimportamos o módulo a cada teste.
@@ -46,6 +46,19 @@ describe('função cotacoes', () => {
     const url = new URL(fetchFalso.mock.calls[0][0]);
     expect(url.pathname).toBe('/live');
     expect(url.searchParams.has('source')).toBe(false);
+    // Uma chamada só, sem filtrar moedas: a API devolve todas.
+    expect(url.searchParams.has('currencies')).toBe(false);
+    expect(fetchFalso).toHaveBeenCalledTimes(1);
+  });
+
+  it('inclui outras moedas do catálogo e ignora ouro e cripto', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(RESPOSTA_LIVE))));
+    const handler = await carregarFuncao();
+    const corpo = await (await handler(new Request('http://local/api/cotacoes'))).json();
+    expect(corpo.taxas.JPY).toBeCloseTo(5.755956 / 155.2, 6);
+    expect(corpo.taxas.XAU).toBeUndefined();
+    expect(corpo.taxas.BTC).toBeUndefined();
+    expect(corpo.taxas.BRL).toBeUndefined();
   });
 
   it('a segunda chamada usa o cache, sem gastar outra requisição', async () => {

@@ -34,7 +34,8 @@ describe('executarFerramenta: calcular_custo_real', () => {
   });
 
   it.each([
-    [{ preco: 10, moeda: 'JPY', forma_pagamento: 'credito' }, /não suportada/],
+    [{ preco: 10, moeda: 'XYZ', forma_pagamento: 'credito' }, /não suportada/],
+    [{ preco: 10, moeda: 'JPY', forma_pagamento: 'credito' }, /Sem cotação disponível para JPY/],
     [{ preco: 10, moeda: 'GBP', forma_pagamento: 'credito' }, /Sem cotação/],
     [{ preco: -5, moeda: 'USD', forma_pagamento: 'credito' }, /positivo/],
     [{ moeda: 'USD', forma_pagamento: 'credito' }, /Falta o parâmetro preco/],

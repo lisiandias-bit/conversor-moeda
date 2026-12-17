@@ -1,7 +1,17 @@
 import type { CSSProperties } from 'react';
 
-export function moeda(valor: number, codigo: string): string {
-  return valor.toLocaleString('pt-BR', { style: 'currency', currency: codigo });
+export function moeda(valor: number, codigo: string, casas?: number): string {
+  return valor.toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: codigo,
+    ...(casas !== undefined && { minimumFractionDigits: casas, maximumFractionDigits: casas })
+  });
+}
+
+/** Cotação em reais com casas suficientes para moedas "pequenas" (1 ARS = R$ 0,0045). */
+export function cotacao(valorEmReais: number): string {
+  const casas = valorEmReais >= 1 ? 2 : valorEmReais >= 0.1 ? 3 : valorEmReais >= 0.01 ? 4 : 5;
+  return moeda(valorEmReais, 'BRL', casas);
 }
 
 export function porcento(fracao: number, casas = 2): string {

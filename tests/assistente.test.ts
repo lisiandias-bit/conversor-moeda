@@ -71,7 +71,7 @@ describe('função assistente', () => {
       .mockResolvedValueOnce(
         respostaOpenAI({
           content: null,
-          tool_calls: [{ id: 'c', type: 'function', function: { name: 'calcular_custo_real', arguments: '{"preco":10,"moeda":"JPY","forma_pagamento":"credito"}' } }]
+          tool_calls: [{ id: 'c', type: 'function', function: { name: 'calcular_custo_real', arguments: '{"preco":10,"moeda":"XYZ","forma_pagamento":"credito"}' } }]
         })
       )
       .mockResolvedValueOnce(respostaOpenAI({ content: 'Ainda não temos iene.' }));
