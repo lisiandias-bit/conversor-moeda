@@ -13,5 +13,5 @@
     "isolatedModules": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "netlify/functions"]
+  "include": ["src", "netlify/functions", "tests"]
 }
