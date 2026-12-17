@@ -252,8 +252,8 @@ input[type="range"]::-moz-range-thumb {
   border-radius: var(--raio-sm); border: 1px solid var(--borda); background: transparent; cursor: pointer; text-align: left;
 }
 .comparar-opcao:hover { background: var(--vidro); }
-.comparar-opcao[aria-pressed="true"] { background: var(--lima-suave); border-color: var(--lima-borda); }
-.comparar-opcao[aria-pressed="true"] .tile-icone { color: var(--lima); }
+.comparar-opcao[aria-checked="true"] { background: var(--lima-suave); border-color: var(--lima-borda); }
+.comparar-opcao[aria-checked="true"] .tile-icone { color: var(--lima); }
 .comparar-nome { flex: 1; min-width: 0; display: grid; gap: 2px; font-weight: 650; font-size: .95rem; }
 .comparar-nome small, .comparar-valor small { color: var(--suave); font-weight: 500; font-size: .8rem; }
 .comparar-valor { display: grid; justify-items: end; gap: 2px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -369,9 +369,21 @@ input[type="range"]::-moz-range-thumb {
 .area-imposto { grid-area: imposto; }
 .coluna-resultado { display: grid; gap: 16px; position: sticky; top: 20px; min-width: 0; align-self: start; grid-row: 1 / span 3; }
 
+/* Quanto custa: a etiqueta (preço e imposto) à esquerda; o total e a forma de pagamento à direita;
+   embaixo, como a conta é feita. No celular: etiqueta → total → pagamento → detalhes. */
+.layout-preco { grid-template-areas: "preco resultado" "detalhes resultado"; }
+.layout-preco .coluna-resultado { grid-row: 1 / span 2; }
+.area-detalhes { grid-area: detalhes; }
+.pilha { display: grid; gap: 16px; min-width: 0; }
+.titulo-secao { margin: 0 0 10px; font-size: .95rem; font-weight: 700; color: var(--suave); }
+.imposto { margin: 4px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--borda); display: grid; gap: 10px; min-width: 0; }
+.imposto legend { float: left; width: 100%; padding: 0; margin-bottom: 10px; font-size: .9rem; font-weight: 650; color: var(--suave); }
+.imposto legend + * { clear: both; }
+
 @media (max-width: 900px) {
   .layout-custo { grid-template-columns: minmax(0, 1fr); grid-template-areas: "preco" "resultado" "pagamento" "imposto"; }
-  .coluna-resultado { position: static; grid-row: auto; }
+  .layout-preco { grid-template-areas: "preco" "resultado" "detalhes"; }
+  .coluna-resultado, .layout-preco .coluna-resultado { position: static; grid-row: auto; }
 }
 
 /* Campo único: [bandeira código ▾ | valor], como nos apps de câmbio. */
@@ -603,12 +615,35 @@ body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .preferencias { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e3); margin-top: var(--e5); }
 .preferencia { display: inline-flex; align-items: center; gap: var(--e2); }
 .preferencia-rotulo { color: var(--suave); font-size: .9rem; font-weight: 600; }
-.idiomas {
-  display: inline-flex; padding: 3px; border-radius: 999px; background: var(--vidro); border: 1px solid var(--borda);
+/* Topo: cotação e "Instalar" lado a lado, discretos. */
+.topo-acoes { display: inline-flex; align-items: center; gap: var(--e2); min-width: 0; }
+.topo .botao-instalar { margin-top: 0; min-height: 36px; padding: 0 var(--e3) 0 10px; font-size: .85rem; }
+.topo .botao-instalar svg { width: 16px; height: 16px; }
+
+/* Rodapé: aviso e troca de idioma (links, cada língua com o próprio nome). */
+.rodape { display: grid; gap: var(--e3); }
+.rodape p { margin: 0; }
+.idiomas { display: flex; flex-wrap: wrap; gap: var(--e2) var(--e4); }
+.idiomas a {
+  display: inline-flex; align-items: center; min-height: 44px; color: var(--suave); font-size: .9rem; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--borda);
 }
-.idiomas button {
-  min-width: 44px; min-height: 40px; padding: 0 var(--e3); border: 0; border-radius: 999px; background: none;
-  color: var(--suave); font: inherit; font-size: .85rem; font-weight: 750; letter-spacing: .04em; cursor: pointer;
+.idiomas a[aria-current="page"] { color: var(--texto); text-decoration: none; }
+
+/* Faixa que sugere a outra versão de idioma (nunca redireciona sozinha). */
+.sugestao-idioma {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--e2);
+  width: min(100% - 40px, 1120px); margin: 12px auto 0; padding: 4px 4px 4px var(--e4); border-radius: var(--pilula);
+  background: var(--vidro); border: 1px solid var(--borda); font-size: .9rem; font-weight: 600;
 }
-.idiomas button[aria-checked="true"] { background: var(--texto); color: var(--lima-escuro); }
-.preferencias + .botao-instalar { margin-top: var(--e3); }
+.sugestao-idioma a { color: var(--lima); text-decoration: none; min-height: 40px; display: inline-flex; align-items: center; }
+.imposto .ajuste { border-top: 0; padding-top: 0; }
+
+/* No celular a ferramenta precisa aparecer sem rolar: título menor e mais junto. */
+@media (max-width: 600px) {
+  .topo { padding: 14px 0; }
+  h1 { font-size: 2.05rem; }
+  .subtitulo { margin-top: 10px; font-size: .95rem; }
+  .preferencias { margin-top: var(--e4); }
+  .abas { margin: 20px 0 16px; }
+}

@@ -1,0 +1,75 @@
+# Critique de arquitetura da informação e UX writing
+
+Escuta, dezembro de 2026. Avaliação do app em produção depois dos PRs #6 e #7, numa tela de 375 px.
+
+## Contexto
+
+- **Quem usa:** viajante com o celular na mão, muitas vezes dentro da loja, com pressa e às vezes sem internet.
+- **Tarefa principal:** "quanto isto custa de verdade na minha moeda?". As outras vêm depois: quanto rende o dinheiro que levo, quanto já gastei.
+- **Postura:** transitória (segundos a minutos). A ferramenta precisa estar à vista e a resposta precisa vir sem rolar.
+
+## Primeira impressão (5 segundos)
+
+O título explica bem o propósito. O que pesa é o que vem antes da ferramenta: título, subtítulo, "Sua moeda", PT/EN e "Instalar o app" ocupam 450 px. O campo de preço começa só na metade da tela.
+
+## Achados, do mais grave ao menos grave
+
+| # | Achado | Princípio | Gravidade | Correção |
+|---|---|---|---|---|
+| 1 | As abas dizem quantidade ("Uma compra", "Várias moedas"), não a pergunta que a pessoa quer responder. A segunda aba se chama "Várias moedas" mas abre com o título "Quanto rende o seu dinheiro". | H2 (linguagem do usuário), H4 (o título da página deve bater com o rótulo clicado), especificidade do rótulo | 3 | Abas nomeadas pela pergunta: **Quanto custa**, **Quanto rende**, **Gastos**. |
+| 2 | A forma de pagamento muda o resultado, mas o bloco "Como você vai pagar?" fica a 1.729 px, três telas abaixo do total. E a escolha existe em dobro: "Qual forma sai mais barato?" (1.218 px) também troca a forma. | Proximidade, H4 (um controle por decisão), H6 (reconhecer em vez de lembrar), excise de navegação | 3 | Um só bloco "Como você vai pagar?", logo abaixo do total, com o valor final de cada forma e o selo "mais barato". |
+| 3 | "Imposto fora da etiqueta" muda o preço de partida, mas é o último bloco da página (2.028 px). Nos EUA, quem não rola até o fim vê um total errado. | H5 (prevenção de erro), posição serial | 3 | O imposto passa a fazer parte da etiqueta: fica logo abaixo do preço, compacto. |
+| 4 | O mesmo objeto tem três nomes: aba "Viagem", botão "Guardar na viagem", vazio "Nenhum gasto guardado", título "Total da viagem", link "Ver gastos". | H4, vocabulário controlado | 2 | Um nome só: a coleção é **Gastos** e cada item é uma **compra**. "Adicionar aos gastos", "Total gasto", "Ver gastos". |
+| 5 | A aba de gastos é um bom lugar: é um destino com conteúdo próprio, e o contador na aba mostra o estado (H1). O problema era o rótulo: "Viagem" não diz o que tem dentro nem é uma tarefa. | Rótulo descreve o conteúdo | 2 | Manter como terceira aba, com o nome "Gastos". |
+| 6 | PT/EN no topo dá peso de ferramenta a algo que se escolhe uma vez. Além disso, trocar o idioma por script na mesma URL contraria a orientação do Google. | H8 (minimalismo), Jakob (idioma fica no rodapé na maioria dos sites), Google Search Central | 2 | Idioma vira link no rodapé, com o nome de cada língua nela mesma ("Português", "English"). Cada idioma tem a sua URL. |
+| 7 | "Instalar o app" aparece no meio do hero, disputando atenção com a ferramenta. É uma ação de uma vez só. | Hierarquia visual, Von Restorff | 2 | Botão discreto no topo, ao lado da cotação. |
+| 8 | O botão "Guardar na viagem" aparece antes de a pessoa escolher como vai pagar. Se ela trocar a forma depois, o gasto já foi guardado com a anterior. | Ordem do fluxo, H5 | 2 | Ordem: total → como vai pagar → adicionar aos gastos → como a conta é feita → comparar com o preço em casa. |
+
+## Idioma: o que o Google recomenda
+
+Fonte: Google Search Central, "Managing multi-regional and multilingual sites" e "Localized versions of your pages".
+
+- **Uma URL por idioma.** O Google recomenda URLs diferentes para cada versão de idioma. Trocar o idioma por cookie ou script na mesma URL atrapalha a indexação.
+- **Não redirecionar sozinho.** "Avoid automatically redirecting users from one language version". Também não usar o IP para decidir o idioma. O robô do Google acessa dos EUA e sem idioma de navegador, então não veria a outra versão.
+- **Links entre as versões.** Toda página deve ter links para as outras versões de idioma, e as versões se ligam com `hreflang`.
+- **`x-default`.** É a versão para quem não tem nenhum dos idiomas disponíveis no navegador.
+
+Como fica no Escuta:
+
+- `/` é a versão em português e `/en/` é a versão em inglês. Cada uma tem o seu HTML, com `lang`, título, descrição e `hreflang` próprios. O `x-default` aponta para o inglês, a língua que mais gente lê entre quem não fala português.
+- **Ninguém é redirecionado.** Se o idioma do navegador for diferente do da página, aparece uma faixa discreta oferecendo a outra versão. Ela some ao fechar e não volta.
+- A troca de idioma fica no rodapé, como link.
+- A moeda de casa continua vindo do idioma e da região do aparelho (en-IN → rúpia), nunca do IP, e pode ser trocada em "Sua moeda".
+- Cada versão tem o seu manifesto de app instalável, para que o app instalado a partir de `/en/` abra em inglês.
+
+## Nova estrutura
+
+```
+Topo: Escuta · cotação do dia · Instalar
+Título: Quanto custa US$ 120 de verdade?
+Sua moeda: [BRL]
+
+[ Quanto custa | Quanto rende | Gastos (3) ]
+
+Quanto custa
+  Preço na etiqueta: [USD] [120] [câmera]
+    Imposto que não está na etiqueta: Sem imposto · Flórida 7% · … · Outro valor
+  Você paga de verdade: R$ 710,42
+  Como você vai pagar? Crédito R$ 710 · Conta global R$ 690 (mais barato) · Espécie R$ 701
+    Ajustar taxas do banco
+  [Adicionar aos gastos]
+  Como a conta é feita (câmbio, imposto, spread, IOF)
+  Comparar com o preço em casa
+
+Quanto rende
+  Quanto você tem: [BRL] [1.000]
+  Suas moedas: USD, EUR, GBP, JPY, + adicionar
+  Como você vai pagar?
+
+Gastos
+  Total gasto · quanto foi só de taxas · por moeda
+  Compras, com remover e desfazer
+
+Rodapé: aviso legal · Português · English
+Assistente fixo embaixo
+```

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { criarAmbiente, ProvedorAmbiente } from './components/Ambiente';
 import { SeletorMoeda } from './components/SeletorMoeda';
-import { idiomaInicial, localeDe, moedaCasaInicial, TARIFAS_PADRAO, usaIof, type Idioma, type Tarifas } from './lib/casa';
+import { localeDe, moedaCasaInicial, TARIFAS_PADRAO, usaIof, type Tarifas } from './lib/casa';
+import { idiomaDaPagina, IDIOMAS, lembrarEscolhaIdioma, URL_IDIOMA } from './lib/idioma';
+import { SugestaoIdioma } from './components/SugestaoIdioma';
 import { definirLocale } from './lib/formato';
 import type { Chave } from './lib/i18n';
 import { definirIdiomaMoedas } from './lib/moedas';
@@ -10,6 +12,7 @@ import { CustoReal } from './components/CustoReal';
 import { MultiMoedas } from './components/MultiMoedas';
 import { Pagamento } from './components/Pagamento';
 import { FORMAS_PAGAMENTO, type FormaPagamento } from './lib/config';
+import type { OpcaoComparada } from './lib/comparar';
 import { carregarCotacoes, type EstadoCotacoes } from './lib/cotacoes';
 import { moedaConhecida } from './lib/moedas';
 import { Marca } from './components/Marca';
@@ -37,19 +40,18 @@ interface Preferencias {
   spreads: Spreads;
   /** Moeda em que os resultados aparecem. */
   casa: string;
-  idioma: Idioma;
   /** Taxa do cartão no exterior por forma (quem não tem o real como moeda de casa). */
   tarifas: Tarifas;
 }
 
-// As escolhas do usuário ficam salvas no aparelho. No primeiro acesso, idioma e moeda
-// de casa vêm do idioma do aparelho ("en-IN" → inglês e rúpia).
+// As escolhas do usuário ficam salvas no aparelho. No primeiro acesso, a moeda de casa
+// vem do idioma e da região do aparelho ("en-IN" → rúpia), nunca do IP.
+// O idioma da tela não fica aqui: vem do endereço (/ em português, /en/ em inglês).
 function lerPreferencias(): Preferencias {
   const padrao: Preferencias = {
     forma: 'credito',
     spreads: spreadsPadrao,
     casa: moedaCasaInicial(),
-    idioma: idiomaInicial(),
     tarifas: TARIFAS_PADRAO
   };
   try {
@@ -60,7 +62,6 @@ function lerPreferencias(): Preferencias {
       forma: salvo.forma in FORMAS_PAGAMENTO ? salvo.forma : 'credito',
       spreads: { ...spreadsPadrao, ...salvo.spreads },
       casa: typeof salvo.casa === 'string' ? salvo.casa : antigo ? 'BRL' : padrao.casa,
-      idioma: salvo.idioma === 'pt' || salvo.idioma === 'en' ? salvo.idioma : antigo ? 'pt' : padrao.idioma,
       tarifas: { ...TARIFAS_PADRAO, ...salvo.tarifas }
     };
   } catch {
@@ -74,10 +75,8 @@ const ROTULO_ORIGEM: Record<EstadoCotacoes['origem'], Chave> = {
   demo: 'topo.status.demo'
 };
 
-const IDIOMAS: { id: Idioma; rotulo: string; nome: string }[] = [
-  { id: 'pt', rotulo: 'PT', nome: 'Português' },
-  { id: 'en', rotulo: 'EN', nome: 'English' }
-];
+// O idioma é o da página: cada um tem o seu endereço, como o Google recomenda.
+const IDIOMA = idiomaDaPagina(location.pathname);
 
 export function App() {
   const [aba, setAba] = useState<Aba>('custo');
@@ -99,13 +98,9 @@ export function App() {
   }, [prefs]);
 
   // Idioma dos números e dos nomes de moeda: definido antes de desenhar a tela.
-  const locale = localeDe(prefs.idioma);
+  const locale = localeDe(IDIOMA);
   definirLocale(locale);
   definirIdiomaMoedas(locale);
-  useEffect(() => {
-    document.documentElement.lang = locale;
-    document.title = prefs.idioma === 'pt' ? 'Escuta · Câmbio de verdade' : 'Escuta · What it really costs';
-  }, [locale, prefs.idioma]);
 
   // Só moedas que o app conhece e para as quais a API devolveu cotação (o real é a base, vale 1).
   const disponiveis = useMemo(
@@ -121,8 +116,8 @@ export function App() {
   const estrangeiras = useMemo(() => disponiveis.filter((c) => c !== casa), [disponiveis, casa]);
 
   const ambiente = useMemo(
-    () => criarAmbiente(prefs.idioma, casa, cotacoes?.taxas ?? {}, prefs.tarifas),
-    [prefs.idioma, casa, cotacoes, prefs.tarifas]
+    () => criarAmbiente(IDIOMA, casa, cotacoes?.taxas ?? {}, prefs.tarifas),
+    [casa, cotacoes, prefs.tarifas]
   );
   const { t } = ambiente;
 
@@ -136,8 +131,9 @@ export function App() {
   }
 
   const spread = prefs.spreads[prefs.forma];
-  const pagamento = (
+  const pagamento = (comparacao?: OpcaoComparada[] | null) => (
     <Pagamento
+      comparacao={comparacao}
       forma={prefs.forma}
       spread={spread}
       onForma={(forma) => setPrefs((p) => ({ ...p, forma }))}
@@ -151,10 +147,12 @@ export function App() {
     <div className="pagina">
       <div className="ambiente" aria-hidden="true" />
 
+      <SugestaoIdioma idioma={IDIOMA} />
       <header className="topo">
         <span className="logo">
           <Marca /> Escuta
         </span>
+        <span className="topo-acoes">
         {cotacoes && (
           <span className={`status ${cotacoes.origem}`}>
             {t(ROTULO_ORIGEM[cotacoes.origem])}
@@ -163,6 +161,8 @@ export function App() {
             </time>
           </span>
         )}
+        <Instalar />
+        </span>
       </header>
 
       <main>
@@ -172,7 +172,7 @@ export function App() {
             {/* A etiqueta dentro da frase: o objeto que a pessoa tem na mão, na altura do texto. */}
             <span className="etiqueta-inline" aria-hidden="true">{casa === 'USD' ? '€ 110' : 'US$ 120'}</span>{' '}
             <em>{t('hero.destaque')}</em>
-            {prefs.idioma === 'pt' ? '' : ' '}
+            {IDIOMA === 'pt' ? '' : ' '}
             {t('hero.depois')}
           </h1>
           <p className="subtitulo">{t('hero.sub', { tarifa: ambiente.nomeTarifa })}</p>
@@ -188,23 +188,7 @@ export function App() {
                 />
               </div>
             )}
-            <div className="idiomas" role="radiogroup" aria-label={t('prefs.idioma')}>
-              {IDIOMAS.map((i) => (
-                <button
-                  key={i.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={prefs.idioma === i.id}
-                  aria-label={i.nome}
-                  lang={i.id}
-                  onClick={() => setPrefs((p) => ({ ...p, idioma: i.id }))}
-                >
-                  {i.rotulo}
-                </button>
-              ))}
-            </div>
           </div>
-          <Instalar />
         </div>
 
         <div className="abas" role="tablist" aria-label={t('abas.rotulo')} onKeyDown={aoTeclarAbas}>
@@ -247,14 +231,13 @@ export function App() {
                 forma={prefs.forma}
                 spread={spread}
                 spreads={prefs.spreads}
-                onForma={(forma) => setPrefs((p) => ({ ...p, forma }))}
                 onAdicionarGasto={(g) => setGastos((lista) => [...lista, g])}
                 onVerViagem={() => setAba('viagem')}
                 pagamento={pagamento}
               />
             )}
             {aba === 'multi' && (
-              <MultiMoedas key={casa} disponiveis={estrangeiras} forma={prefs.forma} spread={spread} pagamento={pagamento} />
+              <MultiMoedas key={casa} disponiveis={estrangeiras} forma={prefs.forma} spread={spread} pagamento={pagamento()} />
             )}
             {aba === 'viagem' && (
               <Viagem
@@ -268,7 +251,24 @@ export function App() {
           </div>
         )}
 
-        <p className="rodape">{t(usaIof(casa) ? 'rodape.brl' : 'rodape.outra')}</p>
+        <footer className="rodape">
+          <p>{t(usaIof(casa) ? 'rodape.brl' : 'rodape.outra')}</p>
+          {/* Troca de idioma: links para a outra versão, com o nome de cada língua nela mesma. */}
+          <nav className="idiomas" aria-label={t('prefs.idioma')}>
+            {IDIOMAS.map((i) => (
+              <a
+                key={i.id}
+                href={URL_IDIOMA[i.id]}
+                hrefLang={i.hreflang}
+                lang={i.hreflang}
+                aria-current={i.id === IDIOMA ? 'page' : undefined}
+                onClick={() => lembrarEscolhaIdioma()}
+              >
+                {i.nome}
+              </a>
+            ))}
+          </nav>
+        </footer>
       </main>
 
       {cotacoes && <Assistente contexto={{ taxas: cotacoes.taxas, spreads: prefs.spreads, casa, tarifas: prefs.tarifas }} />}

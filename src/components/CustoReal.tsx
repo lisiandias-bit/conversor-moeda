@@ -1,7 +1,7 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { presetsImposto, type CodigoMoeda, type FormaPagamento } from '../lib/config';
 import { calcularCustoReal } from '../lib/custoReal';
-import { compararFormas } from '../lib/comparar';
+import { compararFormas, type OpcaoComparada } from '../lib/comparar';
 import { lerEtiqueta } from '../lib/etiqueta';
 import { novoId, type Gasto } from '../lib/viagem';
 import type { Tarifas } from '../lib/casa';
@@ -11,7 +11,7 @@ import { nomeMoeda } from '../lib/moedas';
 import { useAmbiente } from './Ambiente';
 import { IconeBanco, IconeCamera, IconeCheck, IconeEtiqueta, IconeMala, IconeRecibo, IconeTroca } from './Icones';
 import { SeletorMoeda } from './SeletorMoeda';
-import { ICONES_FORMA, TEXTOS_FORMA } from './Pagamento';
+import { TEXTOS_FORMA } from './Pagamento';
 
 interface Props {
   /** Moedas estrangeiras com cotação (sem a moeda de casa). */
@@ -20,12 +20,11 @@ interface Props {
   spread: number;
   /** Spread configurado para cada forma, para comparar as três. */
   spreads: Record<FormaPagamento, number>;
-  onForma: (forma: FormaPagamento) => void;
   /** Guarda a compra na lista da viagem. */
   onAdicionarGasto: (gasto: Gasto) => void;
   onVerViagem: () => void;
-  /** Bloco de forma de pagamento, exibido entre o resultado e o imposto. */
-  pagamento: ReactNode;
+  /** Bloco "Como você vai pagar?", logo abaixo do total. Recebe o total de cada forma, quando já há preço. */
+  pagamento: (comparacao: OpcaoComparada[] | null) => ReactNode;
 }
 
 const CHAVE_MOEDA = 'cambio:moeda';
@@ -38,7 +37,7 @@ function moedaInicial(disponiveis: string[], casa: string): string {
 }
 
 // "Quanto isto custa de verdade na minha moeda?": preço da etiqueta + imposto local + spread + IOF/taxa do cartão.
-export function CustoReal({ disponiveis, forma, spread, spreads, onForma, onAdicionarGasto, onVerViagem, pagamento }: Props) {
+export function CustoReal({ disponiveis, forma, spread, spreads, onAdicionarGasto, onVerViagem, pagamento }: Props) {
   const { t, idioma, casa, cotar, tarifa, nomeTarifa } = useAmbiente();
   const [precoTexto, setPrecoTexto] = useState('');
   const [codigo, setCodigo] = useState(() => moedaInicial(disponiveis, casa));
@@ -68,8 +67,6 @@ export function CustoReal({ disponiveis, forma, spread, spreads, onForma, onAdic
 
   const tarifas: Tarifas = { credito: tarifa('credito'), debito: tarifa('debito'), especie: tarifa('especie') };
   const comparacao = resultado && cotacao && preco > 0 ? compararFormas(preco, cotacao, imposto, spreads, tarifas) : null;
-  const empate = comparacao ? comparacao[comparacao.length - 1].aMais === 0 : false;
-  const mesmaTarifa = comparacao ? comparacao.every((o) => o.tarifa === comparacao[0].tarifa) : false;
 
   const presetAtivo = presetIndice !== null ? presets[presetIndice] : undefined;
 
@@ -129,7 +126,7 @@ export function CustoReal({ disponiveis, forma, spread, spreads, onForma, onAdic
   }
 
   return (
-    <div className="layout-custo">
+    <div className="layout-custo layout-preco">
       <section className="vidro bloco area-preco" aria-labelledby="titulo-custo">
         <h2 id="titulo-custo" className="titulo-bloco">{t('custo.titulo')}</h2>
 
@@ -173,6 +170,52 @@ export function CustoReal({ disponiveis, forma, spread, spreads, onForma, onAdic
         <p id="erro-preco" className="erro" role="alert">
           {invalido ? t('custo.invalido') : ''}
         </p>
+
+        {/* O imposto faz parte do preço de partida: fica junto da etiqueta, não no fim da página. */}
+        <fieldset className="imposto">
+          <legend>{t('imposto.titulo')}</legend>
+          {presets.length > 1 && (
+            <div className="chips">
+              {presets.map((p, i) => (
+                <button
+                  key={p.rotulo}
+                  type="button"
+                  className="chip"
+                  aria-pressed={presetIndice === i}
+                  onClick={() => {
+                    setImposto(p.taxa);
+                    setPresetIndice(i);
+                  }}
+                >
+                  {p.rotulo}
+                </button>
+              ))}
+            </div>
+          )}
+          <details className="ajuste" open={presetIndice === null || undefined}>
+            <summary>
+              <span>{presets.length > 1 ? t('imposto.outro') : presets[0].rotulo}</span>
+              <span className="ajuste-valor">{porcento(imposto, 3)}</span>
+            </summary>
+            <label className="faixa">
+              <span className="sr-only">{t('imposto.titulo')}</span>
+              <input
+                type="range"
+                min={0}
+                max={0.25}
+                step={0.0025}
+                value={imposto}
+                onChange={(e) => {
+                  setImposto(Number(e.target.value));
+                  setPresetIndice(null);
+                }}
+                aria-valuetext={porcento(imposto, 3)}
+                style={estiloFaixa(imposto, 0.25)}
+              />
+            </label>
+          </details>
+          {presetAtivo?.nota && <p className="nota">{presetAtivo.nota}</p>}
+        </fieldset>
       </section>
 
       <aside className="area-resultado coluna-resultado" aria-live="polite" aria-label={t('custo.resultado')}>
@@ -189,6 +232,8 @@ export function CustoReal({ disponiveis, forma, spread, spreads, onForma, onAdic
             <p className="dica-vazio">{t('custo.vazio', { tarifa: nomeTarifa })}</p>
           )}
         </div>
+
+        {pagamento(comparacao)}
 
         {resultado && preco > 0 && (
           <div className="adicionar-viagem">
@@ -217,9 +262,12 @@ export function CustoReal({ disponiveis, forma, spread, spreads, onForma, onAdic
             )}
           </div>
         )}
+      </aside>
 
-        {resultado && cotacao && (
-          <>
+      {resultado && cotacao && (
+        <div className="area-detalhes pilha">
+          <section aria-labelledby="titulo-conta">
+            <h3 id="titulo-conta" className="titulo-secao">{t('custo.contaTitulo')}</h3>
             <ul className="extrato">
               <li>
                 <span className="extrato-icone"><IconeEtiqueta /></span>
@@ -258,109 +306,31 @@ export function CustoReal({ disponiveis, forma, spread, spreads, onForma, onAdic
                 </li>
               )}
             </ul>
+          </section>
 
-            {comparacao && (
-              <section className="vidro bloco comparar" aria-labelledby="titulo-comparar">
-                <h3 id="titulo-comparar" className="titulo-bloco">{t('custo.compararTitulo')}</h3>
-                <ul className="comparar-lista">
-                  {comparacao.map((o, i) => (
-                    <li key={o.forma}>
-                      <button
-                        type="button"
-                        className="comparar-opcao"
-                        aria-pressed={forma === o.forma}
-                        onClick={() => onForma(o.forma)}
-                      >
-                        <span className="tile-icone">{ICONES_FORMA[o.forma]}</span>
-                        <span className="comparar-nome">
-                          {t(TEXTOS_FORMA[o.forma].curto)}
-                          <small>{t('custo.taxaBanco', { pct: porcento(mesmaTarifa ? o.spread : o.spread + o.tarifa, 2) })}</small>
-                        </span>
-                        <span className="comparar-valor">
-                          {moeda(o.total, casa)}
-                          {empate ? (
-                            <small>{t('custo.mesmoValor')}</small>
-                          ) : i === 0 ? (
-                            <small className="selo">{t('custo.maisBarato')}</small>
-                          ) : (
-                            <small>+ {moeda(o.aMais, casa)}</small>
-                          )}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                {mesmaTarifa && comparacao[0].tarifa > 0 && (
-                  <p className="nota">{t('custo.mesmaTarifa', { tarifa: nomeTarifa, pct: porcento(comparacao[0].tarifa) })}</p>
-                )}
-              </section>
+          <div className="vidro bloco">
+            <label className="campo">
+              <span>{t('custo.compararCasa')}</span>
+              <input
+                inputMode="decimal"
+                placeholder={moeda(0, casa)}
+                autoComplete="off"
+                value={casaTexto}
+                onChange={(e) => setCasaTexto(e.target.value)}
+              />
+            </label>
+            {Number.isFinite(precoCasa) && precoCasa > 0 && (
+              <p className={`veredito ${resultado.total < precoCasa ? 'bom' : 'ruim'}`}>
+                {resultado.total < precoCasa
+                  ? t('custo.foraMaisBarato', { valor: moeda(precoCasa - resultado.total, casa), pct: porcento(1 - resultado.total / precoCasa, 1) })
+                  : resultado.total > precoCasa
+                    ? t('custo.casaMaisBarato', { valor: moeda(resultado.total - precoCasa, casa) })
+                    : t('custo.empate')}
+              </p>
             )}
-
-            <div className="vidro bloco">
-              <label className="campo">
-                <span>{t('custo.compararCasa')}</span>
-                <input
-                  inputMode="decimal"
-                  placeholder={moeda(0, casa)}
-                  autoComplete="off"
-                  value={casaTexto}
-                  onChange={(e) => setCasaTexto(e.target.value)}
-                />
-              </label>
-              {Number.isFinite(precoCasa) && precoCasa > 0 && (
-                <p className={`veredito ${resultado.total < precoCasa ? 'bom' : 'ruim'}`}>
-                  {resultado.total < precoCasa
-                    ? t('custo.foraMaisBarato', { valor: moeda(precoCasa - resultado.total, casa), pct: porcento(1 - resultado.total / precoCasa, 1) })
-                    : resultado.total > precoCasa
-                      ? t('custo.casaMaisBarato', { valor: moeda(resultado.total - precoCasa, casa) })
-                      : t('custo.empate')}
-                </p>
-              )}
-            </div>
-          </>
-        )}
-      </aside>
-
-      <div className="area-pagamento">{pagamento}</div>
-
-      <fieldset className="vidro bloco area-imposto">
-        <legend className="titulo-bloco">{t('imposto.titulo')}</legend>
-        <div className="chips">
-          {presets.map((p, i) => (
-            <button
-              key={p.rotulo}
-              type="button"
-              className="chip"
-              aria-pressed={presetIndice === i}
-              onClick={() => {
-                setImposto(p.taxa);
-                setPresetIndice(i);
-              }}
-            >
-              {p.rotulo}
-            </button>
-          ))}
+          </div>
         </div>
-        <label className="faixa">
-          <span>
-            {t('imposto.outro')} <strong>{porcento(imposto, 3)}</strong>
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={0.25}
-            step={0.0025}
-            value={imposto}
-            onChange={(e) => {
-              setImposto(Number(e.target.value));
-              setPresetIndice(null);
-            }}
-            aria-valuetext={porcento(imposto, 3)}
-            style={estiloFaixa(imposto, 0.25)}
-          />
-        </label>
-        {presetAtivo?.nota && <p className="nota">{presetAtivo.nota}</p>}
-      </fieldset>
+      )}
     </div>
   );
 }
