@@ -3,8 +3,11 @@
 // - Arquivos com hash do build (/assets/...): guardados para sempre, pois nunca mudam.
 // - /api/*: nunca guardado aqui. A cotação já tem cópia própria no aparelho (localStorage),
 //   e o assistente precisa de internet de qualquer jeito.
-const VERSAO = 'escuta-v1';
-const CASCA = ['/', '/manifest.webmanifest', '/favicon.svg', '/icones/icone-192.png'];
+const VERSAO = 'escuta-v2';
+const CASCA = ['/', '/en/', '/manifest.webmanifest', '/en/manifest.webmanifest', '/favicon.svg', '/icones/icone-192.png'];
+
+// Cada idioma tem a sua página (/ e /en/): a cópia offline é guardada separada.
+const paginaDe = (caminho) => (/^\/en(\/|$)/.test(caminho) ? '/en/' : '/');
 
 self.addEventListener('install', (evento) => {
   evento.waitUntil(caches.open(VERSAO).then((cache) => cache.addAll(CASCA)).then(() => self.skipWaiting()));
@@ -40,14 +43,17 @@ self.addEventListener('fetch', (evento) => {
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {
+    const pagina = paginaDe(url.pathname);
     evento.respondWith(
       fetch(request)
         .then((resposta) => {
-          const copia = resposta.clone();
-          caches.open(VERSAO).then((cache) => cache.put('/', copia));
+          if (resposta.ok) {
+            const copia = resposta.clone();
+            caches.open(VERSAO).then((cache) => cache.put(pagina, copia));
+          }
           return resposta;
         })
-        .catch(() => caches.match('/', { ignoreVary: true }))
+        .catch(() => caches.match(pagina, { ignoreVary: true }))
     );
     return;
   }

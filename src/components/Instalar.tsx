@@ -70,8 +70,8 @@ export function Instalar() {
 
   return (
     <>
-      <button type="button" className="botao-instalar" onClick={() => void instalar()}>
-        <IconeInstalar /> {t('instalar.botao')}
+      <button type="button" className="botao-instalar" onClick={() => void instalar()} aria-label={t('instalar.botao')}>
+        <IconeInstalar /> {t('instalar.curto')}
       </button>
 
       <dialog
