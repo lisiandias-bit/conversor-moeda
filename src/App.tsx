@@ -8,12 +8,15 @@ import { carregarCotacoes, type EstadoCotacoes } from './lib/cotacoes';
 import { moedaConhecida } from './lib/moedas';
 import { Marca } from './components/Marca';
 import { Instalar } from './components/Instalar';
+import { Viagem } from './components/Viagem';
+import { lerGastos, salvarGastos, type Gasto } from './lib/viagem';
 
-type Aba = 'custo' | 'multi';
+type Aba = 'custo' | 'multi' | 'viagem';
 
 const ABAS: { id: Aba; rotulo: string }[] = [
   { id: 'custo', rotulo: 'Uma compra' },
-  { id: 'multi', rotulo: 'Várias moedas' }
+  { id: 'multi', rotulo: 'Várias moedas' },
+  { id: 'viagem', rotulo: 'Viagem' }
 ];
 type Spreads = Record<FormaPagamento, number>;
 
@@ -47,6 +50,9 @@ export function App() {
   const [cotacoes, setCotacoes] = useState<EstadoCotacoes | null>(null);
   const [erro, setErro] = useState('');
   const [prefs, setPrefs] = useState(lerPreferencias);
+  const [gastos, setGastos] = useState<Gasto[]>(lerGastos);
+
+  useEffect(() => salvarGastos(gastos), [gastos]);
 
   useEffect(() => {
     carregarCotacoes()
@@ -128,6 +134,7 @@ export function App() {
               onClick={() => setAba(a.id)}
             >
               {a.rotulo}
+              {a.id === 'viagem' && gastos.length > 0 && <span className="contador">{gastos.length}</span>}
             </button>
           ))}
         </div>
@@ -147,7 +154,7 @@ export function App() {
         )}
         {cotacoes && (
           <div id="painel-ferramenta" role="tabpanel" aria-labelledby={`aba-${aba}`}>
-            {aba === 'custo' ? (
+            {aba === 'custo' && (
               <CustoReal
                 taxas={cotacoes.taxas}
                 disponiveis={disponiveis}
@@ -155,10 +162,22 @@ export function App() {
                 spread={spread}
                 spreads={prefs.spreads}
                 onForma={(forma) => setPrefs((p) => ({ ...p, forma }))}
+                onAdicionarGasto={(g) => setGastos((lista) => [...lista, g])}
+                onVerViagem={() => setAba('viagem')}
                 pagamento={pagamento}
               />
-            ) : (
+            )}
+            {aba === 'multi' && (
               <MultiMoedas taxas={cotacoes.taxas} disponiveis={disponiveis} forma={prefs.forma} spread={spread} pagamento={pagamento} />
+            )}
+            {aba === 'viagem' && (
+              <Viagem
+                gastos={gastos}
+                onRemover={(id) => setGastos((lista) => lista.filter((g) => g.id !== id))}
+                onDesfazer={(g) => setGastos((lista) => [...lista, g].sort((a, b) => a.data.localeCompare(b.data)))}
+                onLimpar={() => setGastos([])}
+                onNovaCompra={() => setAba('custo')}
+              />
             )}
           </div>
         )}

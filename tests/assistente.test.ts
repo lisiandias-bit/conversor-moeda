@@ -153,7 +153,7 @@ describe('limite de uso na função', () => {
     const bloqueada = await handler(pedido(corpo), { ip: '1.2.3.4' });
     expect(bloqueada.status).toBe(429);
     expect(bloqueada.headers.get('Retry-After')).toBeTruthy();
-    expect((await bloqueada.json()).erro).toMatch(/limite de 15 perguntas por hora/);
+    expect((await bloqueada.json()).erro).toMatch(/usou as 15 perguntas desta hora/);
     expect(fetchFalso).toHaveBeenCalledTimes(POR_VISITANTE);
   });
 

@@ -25,7 +25,9 @@ interface Contador {
   n: number;
 }
 
-export type Resultado = { ok: true } | { ok: false; motivo: 'visitante' | 'dia'; tentarEmSegundos: number };
+export type Resultado =
+  | { ok: true; /** Perguntas que ainda cabem nesta hora (já descontada esta). */ restantes: number }
+  | { ok: false; motivo: 'visitante' | 'dia'; tentarEmSegundos: number };
 
 function lerContador(valor: unknown): Contador | null {
   const c = valor as Partial<Contador> | null;
@@ -41,8 +43,7 @@ export function hashVisitante(ip: string): string {
   return createHash('sha256').update(`escuta:${ip}`).digest('hex').slice(0, 32);
 }
 
-/** Confere e, se couber, conta mais uma pergunta. */
-export async function registrarPergunta(armazem: Armazem, ip: string, agora = Date.now()): Promise<Resultado> {
+async function lerContadores(armazem: Armazem, ip: string, agora: number) {
   const chaveVisitante = `visitante/${hashVisitante(ip)}`;
   const hoje = inicioDoDiaUTC(agora);
 
@@ -57,6 +58,19 @@ export async function registrarPergunta(armazem: Armazem, ip: string, agora = Da
   let dia = lerContador(brutoDia);
   if (!dia || dia.inicio !== hoje) dia = { inicio: hoje, n: 0 };
 
+  return { chaveVisitante, hoje, visitante, dia };
+}
+
+/** Quantas perguntas o visitante ainda pode fazer agora, sem contar nenhuma. */
+export async function consultarRestantes(armazem: Armazem, ip: string, agora = Date.now()): Promise<number> {
+  const { visitante, dia } = await lerContadores(armazem, ip, agora);
+  return Math.max(0, Math.min(POR_VISITANTE - visitante.n, POR_DIA - dia.n));
+}
+
+/** Confere e, se couber, conta mais uma pergunta. */
+export async function registrarPergunta(armazem: Armazem, ip: string, agora = Date.now()): Promise<Resultado> {
+  const { chaveVisitante, hoje, visitante, dia } = await lerContadores(armazem, ip, agora);
+
   if (visitante.n >= POR_VISITANTE) {
     const segundos = Math.ceil((visitante.inicio + JANELA_VISITANTE_MS - agora) / 1000);
     return { ok: false, motivo: 'visitante', tentarEmSegundos: Math.max(segundos, 1) };
@@ -70,13 +84,13 @@ export async function registrarPergunta(armazem: Armazem, ip: string, agora = Da
     armazem.setJSON(chaveVisitante, { inicio: visitante.inicio, n: visitante.n + 1 }),
     armazem.setJSON('dia', { inicio: dia.inicio, n: dia.n + 1 })
   ]);
-  return { ok: true };
+  return { ok: true, restantes: Math.min(POR_VISITANTE - visitante.n - 1, POR_DIA - dia.n - 1) };
 }
 
 export function mensagemLimite(r: Extract<Resultado, { ok: false }>): string {
   if (r.motivo === 'visitante') {
     const minutos = Math.max(1, Math.ceil(r.tentarEmSegundos / 60));
-    return `Você atingiu o limite de ${POR_VISITANTE} perguntas por hora. Tente de novo em ${minutos} min. As abas "Uma compra" e "Várias moedas" continuam funcionando.`;
+    return `Você usou as ${POR_VISITANTE} perguntas desta hora (o assistente e a leitura de fotos dividem o mesmo limite). Tente de novo em ${minutos} min. As calculadoras continuam funcionando.`;
   }
-  return 'O assistente atingiu o limite de perguntas de hoje. Volte amanhã. As abas "Uma compra" e "Várias moedas" continuam funcionando.';
+  return 'O assistente atingiu o limite de perguntas de hoje. Volte amanhã. As calculadoras continuam funcionando.';
 }

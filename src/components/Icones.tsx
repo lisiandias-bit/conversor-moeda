@@ -128,3 +128,36 @@ export const IconeAdicionar = () => (
     <path d="M12 8.5v7M8.5 12h7" />
   </svg>
 );
+
+export const IconeMicrofone = () => (
+  <svg {...base} width={20} height={20}>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+  </svg>
+);
+
+export const IconeParar = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden="true">
+    <rect x="3" y="3" width="10" height="10" rx="2.5" fill="currentColor" />
+  </svg>
+);
+
+export const IconeCamera = () => (
+  <svg {...base} width={22} height={22}>
+    <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z" />
+    <circle cx="12" cy="12.5" r="3.5" />
+  </svg>
+);
+
+export const IconeMala = () => (
+  <svg {...base} width={20} height={20}>
+    <rect x="4" y="7" width="16" height="13" rx="2.5" />
+    <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M9 11v5M15 11v5" />
+  </svg>
+);
+
+export const IconeLixo = () => (
+  <svg {...base} width={18} height={18}>
+    <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
+  </svg>
+);

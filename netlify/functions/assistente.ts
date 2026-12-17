@@ -7,11 +7,11 @@
 // A chave fica só no servidor: process.env.OPENAI_API_KEY (Netlify).
 // O modelo pode ser trocado sem mexer no código com OPENAI_MODEL.
 
-import { getStore } from '@netlify/blobs';
 import type { Context as ContextoNetlify } from '@netlify/functions';
 import { FORMAS_PAGAMENTO } from '../../src/lib/config';
 import { CODIGOS_CONHECIDOS } from '../../src/lib/moedas';
-import { mensagemLimite, registrarPergunta, type Armazem } from '../lib/limite';
+import { armazem, contarUso, erroOpenAI, ipDoPedido, json, MODELO_PADRAO } from '../lib/comum';
+import { consultarRestantes } from '../lib/limite';
 import {
   DEFINICOES_FERRAMENTAS,
   ErroFerramenta,
@@ -21,7 +21,6 @@ import {
 } from '../../src/lib/ferramentas';
 
 const ENDPOINT = 'https://api.openai.com/v1/chat/completions';
-const MODELO_PADRAO = 'gpt-5.4-mini';
 const MAX_CARACTERES = 600;
 const MAX_HISTORICO = 8;
 const MAX_RODADAS = 4;
@@ -48,13 +47,6 @@ Regras:
 - Se faltar o preço ou a moeda, pergunte antes de calcular.
 - Não dê recomendação de investimento nem previsão de cotação.
 - Ao comparar com o Brasil, diga claramente onde sai mais barato e a diferença em reais.`;
-
-function json(status: number, corpo: unknown): Response {
-  return new Response(JSON.stringify(corpo), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
-  });
-}
 
 /** Aceita só o que precisamos do corpo, com limites, para não repassar lixo à IA. */
 function lerPedido(corpo: unknown): { mensagens: MensagemChat[]; contexto: Contexto } | string {
@@ -85,30 +77,6 @@ function lerPedido(corpo: unknown): { mensagens: MensagemChat[]; contexto: Conte
   return { mensagens: limpas, contexto: { taxas: taxasLimpas, spreads: spreadsLimpos } };
 }
 
-/**
- * Extrai a explicação do erro da OpenAI (ex.: "Incorrect API key provided",
- * "Missing scopes: model.request") para mostrar ao usuário. Qualquer trecho que
- * pareça uma chave é apagado antes, para nunca expor segredos.
- */
-export function detalheOpenAI(bruto: string): string {
-  let mensagem = '';
-  let codigo = '';
-  try {
-    const erro = JSON.parse(bruto)?.error;
-    mensagem = String(erro?.message ?? '');
-    codigo = String(erro?.code ?? erro?.type ?? '');
-  } catch {
-    return '';
-  }
-  const limpa = mensagem
-    .replace(/sk-[A-Za-z0-9_\-*]+/g, '[chave oculta]')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 240);
-  if (!limpa && !codigo) return '';
-  return ` Detalhe da OpenAI${codigo && codigo !== 'null' ? ` (${codigo})` : ''}: ${limpa}`;
-}
-
 async function chamarOpenAI(chave: string, modelo: string, mensagens: unknown[]) {
   const resposta = await fetch(ENDPOINT, {
     method: 'POST',
@@ -118,16 +86,7 @@ async function chamarOpenAI(chave: string, modelo: string, mensagens: unknown[])
   if (!resposta.ok) {
     const bruto = await resposta.text();
     console.error('OpenAI HTTP', resposta.status, bruto);
-    // Mensagens que ajudam a resolver sem precisar abrir os logs.
-    const motivo: Record<number, string> = {
-      401: 'a chave OPENAI_API_KEY foi recusada',
-      404: `o modelo "${modelo}" não está disponível nesta conta; ajuste OPENAI_MODEL`,
-      429: 'limite de uso ou créditos da conta OpenAI esgotados'
-    };
-    throw new Error(
-      `A IA recusou o pedido (HTTP ${resposta.status}${motivo[resposta.status] ? `: ${motivo[resposta.status]}` : ''}).` +
-        detalheOpenAI(bruto)
-    );
+    throw erroOpenAI(resposta.status, bruto, modelo);
   }
   const dados = await resposta.json();
   const mensagem = dados.choices?.[0]?.message;
@@ -138,13 +97,18 @@ async function chamarOpenAI(chave: string, modelo: string, mensagens: unknown[])
   };
 }
 
-/** Armazém dos contadores de uso. Trocável nos testes. */
-let obterArmazem: () => Armazem = () => getStore('limite-assistente') as unknown as Armazem;
-export function definirArmazemParaTestes(fabrica: () => Armazem): void {
-  obterArmazem = fabrica;
-}
+// Os testes importam estes daqui.
+export { definirArmazemParaTestes, detalheOpenAI } from '../lib/comum';
 
 export default async (req: Request, context?: Partial<ContextoNetlify>): Promise<Response> => {
+  // GET: quantas perguntas ainda restam nesta hora, sem gastar nenhuma.
+  if (req.method === 'GET') {
+    try {
+      return json(200, { ok: true, restantes: await consultarRestantes(armazem(), ipDoPedido(req, context)) });
+    } catch {
+      return json(200, { ok: true, restantes: null });
+    }
+  }
   if (req.method !== 'POST') return json(405, { ok: false, erro: 'Método não permitido. Use POST.' });
 
   // trim(): um espaço ou quebra de linha colado junto com a chave faz a OpenAI responder 401.
@@ -158,23 +122,8 @@ export default async (req: Request, context?: Partial<ContextoNetlify>): Promise
   if (typeof pedido === 'string') return json(400, { ok: false, erro: pedido });
 
   // Limite de uso: conta só pedidos válidos, antes de gastar créditos na OpenAI.
-  const ip = context?.ip || req.headers.get('x-nf-client-connection-ip') || 'desconhecido';
-  try {
-    const limite = await registrarPergunta(obterArmazem(), ip);
-    if (!limite.ok) {
-      return new Response(JSON.stringify({ ok: false, erro: mensagemLimite(limite) }), {
-        status: 429,
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'no-store',
-          'Retry-After': String(limite.tentarEmSegundos)
-        }
-      });
-    }
-  } catch (falha) {
-    // Se o armazém falhar, o assistente segue funcionando (o saldo pré-pago da OpenAI é o teto final).
-    console.error('Limite de uso indisponível:', falha);
-  }
+  const uso = await contarUso(ipDoPedido(req, context));
+  if ('bloqueio' in uso) return uso.bloqueio;
 
   const modelo = process.env.OPENAI_MODEL || MODELO_PADRAO;
   const conversa: unknown[] = [{ role: 'system', content: INSTRUCOES }, ...pedido.mensagens];
@@ -187,7 +136,7 @@ export default async (req: Request, context?: Partial<ContextoNetlify>): Promise
       if (!mensagem.tool_calls?.length) {
         const texto = mensagem.content?.trim();
         if (!texto) throw new Error('A IA não devolveu texto.');
-        return json(200, { ok: true, resposta: texto, calculos });
+        return json(200, { ok: true, resposta: texto, calculos, restantes: uso.restantes });
       }
 
       conversa.push({ role: 'assistant', content: mensagem.content, tool_calls: mensagem.tool_calls });
