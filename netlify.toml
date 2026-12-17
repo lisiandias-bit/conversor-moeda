@@ -1,0 +1,12 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+
+# Caminho curto e estável para o front-end.
+[[redirects]]
+  from = "/api/cotacoes"
+  to = "/.netlify/functions/cotacoes"
+  status = 200
