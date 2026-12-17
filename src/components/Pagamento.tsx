@@ -10,13 +10,13 @@ interface Props {
   onSpread: (spread: number) => void;
 }
 
-const ICONES: Record<FormaPagamento, ReactNode> = {
+export const ICONES_FORMA: Record<FormaPagamento, ReactNode> = {
   credito: <IconeCartao />,
   debito: <IconeGlobo />,
   especie: <IconeNotas />
 };
 
-const CURTO: Record<FormaPagamento, string> = {
+export const NOME_CURTO: Record<FormaPagamento, string> = {
   credito: 'Crédito',
   debito: 'Conta global',
   especie: 'Espécie'
@@ -38,8 +38,8 @@ export function Pagamento({ forma, spread, onForma, onSpread }: Props) {
             className="tile"
             onClick={() => onForma(chave)}
           >
-            <span className="tile-icone">{ICONES[chave]}</span>
-            <span>{CURTO[chave]}</span>
+            <span className="tile-icone">{ICONES_FORMA[chave]}</span>
+            <span>{NOME_CURTO[chave]}</span>
             <span className="tile-check" aria-hidden="true"><IconeCheck /></span>
           </button>
         ))}

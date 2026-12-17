@@ -2,16 +2,21 @@ import { useState, type ReactNode } from 'react';
 import { FORMAS_PAGAMENTO, presetsImposto, type CodigoMoeda, type FormaPagamento } from '../lib/config';
 import type { Taxas } from '../lib/cotacoes';
 import { calcularCustoReal } from '../lib/custoReal';
+import { compararFormas } from '../lib/comparar';
 import { cotacao as fmtCotacao, estiloFaixa, lerNumero, moeda, porcento } from '../lib/formato';
 import { nomeMoeda } from '../lib/moedas';
 import { IconeBanco, IconeEtiqueta, IconeRecibo, IconeTroca } from './Icones';
 import { SeletorMoeda } from './SeletorMoeda';
+import { ICONES_FORMA, NOME_CURTO } from './Pagamento';
 
 interface Props {
   taxas: Taxas;
   disponiveis: CodigoMoeda[];
   forma: FormaPagamento;
   spread: number;
+  /** Spread configurado para cada forma, para comparar as três. */
+  spreads: Record<FormaPagamento, number>;
+  onForma: (forma: FormaPagamento) => void;
   /** Bloco de forma de pagamento, exibido entre o resultado e o imposto. */
   pagamento: ReactNode;
 }
@@ -24,7 +29,7 @@ function moedaInicial(disponiveis: string[]): string {
 }
 
 // "Quanto isto custa de verdade em reais?": preço da etiqueta + imposto local + spread + IOF.
-export function CustoReal({ taxas, disponiveis, forma, spread, pagamento }: Props) {
+export function CustoReal({ taxas, disponiveis, forma, spread, spreads, onForma, pagamento }: Props) {
   const [precoTexto, setPrecoTexto] = useState('');
   const [codigo, setCodigo] = useState(() => moedaInicial(disponiveis));
   const [imposto, setImposto] = useState(() => presetsImposto(codigo)[0].taxa);
@@ -43,6 +48,10 @@ export function CustoReal({ taxas, disponiveis, forma, spread, pagamento }: Prop
     Number.isFinite(preco) && cotacao
       ? calcularCustoReal({ preco, cotacao, impostoLocal: imposto, spread, iof })
       : null;
+
+  const comparacao = resultado && preco > 0 ? compararFormas(preco, cotacao, imposto, spreads) : null;
+  const empate = comparacao ? comparacao[comparacao.length - 1].aMais === 0 : false;
+  const mesmoIof = comparacao ? comparacao.every((o) => o.iof === comparacao[0].iof) : false;
 
   const presetAtivo = presets.find((p) => p.rotulo === presetRotulo);
 
@@ -140,6 +149,46 @@ export function CustoReal({ taxas, disponiveis, forma, spread, pagamento }: Prop
                 <span className="extrato-valor">+ {moeda(resultado.parcelas.iof, 'BRL')}</span>
               </li>
             </ul>
+
+            {comparacao && (
+              <section className="vidro bloco comparar" aria-labelledby="titulo-comparar">
+                <h3 id="titulo-comparar" className="titulo-bloco">Qual forma sai mais barato?</h3>
+                <ul className="comparar-lista">
+                  {comparacao.map((o, i) => (
+                    <li key={o.forma}>
+                      <button
+                        type="button"
+                        className="comparar-opcao"
+                        aria-pressed={forma === o.forma}
+                        onClick={() => onForma(o.forma)}
+                      >
+                        <span className="tile-icone">{ICONES_FORMA[o.forma]}</span>
+                        <span className="comparar-nome">
+                          {NOME_CURTO[o.forma]}
+                          <small>taxa do banco {porcento(o.spread, 2)}</small>
+                        </span>
+                        <span className="comparar-valor">
+                          {moeda(o.total, 'BRL')}
+                          {empate ? (
+                            <small>mesmo valor</small>
+                          ) : i === 0 ? (
+                            <small className="selo">Mais barato</small>
+                          ) : (
+                            <small>+ {moeda(o.aMais, 'BRL')}</small>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {mesmoIof && (
+                  <p className="nota">
+                    O IOF é o mesmo nas três ({porcento(comparacao[0].iof)}). O que muda é a taxa do banco, que você
+                    ajusta em “Ajustar taxa do banco”.
+                  </p>
+                )}
+              </section>
+            )}
 
             <div className="vidro bloco">
               <label className="campo">
