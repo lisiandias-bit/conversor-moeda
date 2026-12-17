@@ -126,100 +126,106 @@ export function CustoReal({ disponiveis, forma, spread, spreads, onAdicionarGast
   }
 
   return (
-    <div className="layout-custo layout-preco">
-      <section className="vidro bloco area-preco" aria-labelledby="titulo-custo">
-        <h2 id="titulo-custo" className="titulo-bloco">{t('custo.titulo')}</h2>
+    <div className="layout-preco">
+      {/* Desktop: o que a pessoa informa à esquerda (preço, imposto, como paga) e o resultado à direita,
+          em colunas independentes. Celular: as colunas se desfazem e a ordem vira
+          preço → total → como paga → adicionar → como a conta é feita. */}
+      <div className="coluna-entrada">
+        <section className="vidro bloco area-preco" aria-labelledby="titulo-custo">
+          <h2 id="titulo-custo" className="titulo-bloco">{t('custo.titulo')}</h2>
 
-        <div className="campo-valor" data-invalido={invalido || undefined}>
-          <SeletorMoeda disponiveis={disponiveis} valor={codigo} onEscolher={trocarMoeda} />
-          <label className="campo-valor-entrada">
-            <span className="sr-only">{t('custo.precoEm', { moeda: nomeMoeda(codigo) })}</span>
-            <input
-              inputMode="decimal"
-              placeholder={zeroCampo()}
-              autoComplete="off"
-              enterKeyHint="done"
-              value={precoTexto}
-              onChange={(e) => setPrecoTexto(e.target.value)}
-              aria-invalid={invalido}
-              aria-describedby="erro-preco"
-              onInput={() => setAdicionado(null)}
-            />
-          </label>
-          <button
-            type="button"
-            className={`icone-botao camera${lendoFoto ? ' lendo' : ''}`}
-            onClick={() => campoFoto.current?.click()}
-            disabled={lendoFoto}
-            aria-label={lendoFoto ? t('custo.lendo') : t('custo.foto')}
-            title={t('custo.fotoTitulo')}
-          >
-            <IconeCamera />
-          </button>
-          <input ref={campoFoto} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void aoEscolherFoto(e)} />
-        </div>
-        {(lendoFoto || avisoFoto) && (
-          <p className={`aviso-foto${avisoFoto?.tipo === 'erro' ? ' erro-foto' : ''}`} role="status">
-            {lendoFoto ? t('custo.lendo') : avisoFoto?.texto}
-          </p>
-        )}
-        <p className="nota-linha">
-          <span>{nomeMoeda(codigo)}</span>
-          {cotacao ? <span>1 {codigo} = {fmtCotacao(cotacao, casa)}</span> : null}
-        </p>
-        <p id="erro-preco" className="erro" role="alert">
-          {invalido ? t('custo.invalido') : ''}
-        </p>
-
-        {/* O imposto faz parte do preço de partida: fica junto da etiqueta, não no fim da página. */}
-        <fieldset className="imposto">
-          <legend>{t('imposto.titulo')}</legend>
-          {presets.length > 1 && (
-            <div className="chips">
-              {presets.map((p, i) => (
-                <button
-                  key={p.rotulo}
-                  type="button"
-                  className="chip"
-                  aria-pressed={presetIndice === i}
-                  onClick={() => {
-                    setImposto(p.taxa);
-                    setPresetIndice(i);
-                  }}
-                >
-                  {p.rotulo}
-                </button>
-              ))}
-            </div>
-          )}
-          <details className="ajuste" open={presetIndice === null || undefined}>
-            <summary>
-              <span>{presets.length > 1 ? t('imposto.outro') : presets[0].rotulo}</span>
-              <span className="ajuste-valor">{porcento(imposto, 3)}</span>
-            </summary>
-            <label className="faixa">
-              <span className="sr-only">{t('imposto.titulo')}</span>
+          <div className="campo-valor" data-invalido={invalido || undefined}>
+            <SeletorMoeda disponiveis={disponiveis} valor={codigo} onEscolher={trocarMoeda} />
+            <label className="campo-valor-entrada">
+              <span className="sr-only">{t('custo.precoEm', { moeda: nomeMoeda(codigo) })}</span>
               <input
-                type="range"
-                min={0}
-                max={0.25}
-                step={0.0025}
-                value={imposto}
-                onChange={(e) => {
-                  setImposto(Number(e.target.value));
-                  setPresetIndice(null);
-                }}
-                aria-valuetext={porcento(imposto, 3)}
-                style={estiloFaixa(imposto, 0.25)}
+                inputMode="decimal"
+                placeholder={zeroCampo()}
+                autoComplete="off"
+                enterKeyHint="done"
+                value={precoTexto}
+                onChange={(e) => setPrecoTexto(e.target.value)}
+                aria-invalid={invalido}
+                aria-describedby="erro-preco"
+                onInput={() => setAdicionado(null)}
               />
             </label>
-          </details>
-          {presetAtivo?.nota && <p className="nota">{presetAtivo.nota}</p>}
-        </fieldset>
-      </section>
+            <button
+              type="button"
+              className={`icone-botao camera${lendoFoto ? ' lendo' : ''}`}
+              onClick={() => campoFoto.current?.click()}
+              disabled={lendoFoto}
+              aria-label={lendoFoto ? t('custo.lendo') : t('custo.foto')}
+              title={t('custo.fotoTitulo')}
+            >
+              <IconeCamera />
+            </button>
+            <input ref={campoFoto} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void aoEscolherFoto(e)} />
+          </div>
+          {(lendoFoto || avisoFoto) && (
+            <p className={`aviso-foto${avisoFoto?.tipo === 'erro' ? ' erro-foto' : ''}`} role="status">
+              {lendoFoto ? t('custo.lendo') : avisoFoto?.texto}
+            </p>
+          )}
+          <p className="nota-linha">
+            <span>{nomeMoeda(codigo)}</span>
+            {cotacao ? <span>1 {codigo} = {fmtCotacao(cotacao, casa)}</span> : null}
+          </p>
+          <p id="erro-preco" className="erro" role="alert">
+            {invalido ? t('custo.invalido') : ''}
+          </p>
 
-      <aside className="area-resultado coluna-resultado" aria-live="polite" aria-label={t('custo.resultado')}>
-        <div className={`cartao-saldo${resultado ? '' : ' vazio'}`}>
+          {/* O imposto faz parte do preço de partida: fica junto da etiqueta, não no fim da página. */}
+          <fieldset className="imposto">
+            <legend>{t('imposto.titulo')}</legend>
+            {presets.length > 1 && (
+              <div className="chips">
+                {presets.map((p, i) => (
+                  <button
+                    key={p.rotulo}
+                    type="button"
+                    className="chip"
+                    aria-pressed={presetIndice === i}
+                    onClick={() => {
+                      setImposto(p.taxa);
+                      setPresetIndice(i);
+                    }}
+                  >
+                    {p.rotulo}
+                  </button>
+                ))}
+              </div>
+            )}
+            <details className="ajuste" open={presetIndice === null || undefined}>
+              <summary>
+                <span>{presets.length > 1 ? t('imposto.outro') : presets[0].rotulo}</span>
+                <span className="ajuste-valor">{porcento(imposto, 3)}</span>
+              </summary>
+              <label className="faixa">
+                <span className="sr-only">{t('imposto.titulo')}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={0.25}
+                  step={0.0025}
+                  value={imposto}
+                  onChange={(e) => {
+                    setImposto(Number(e.target.value));
+                    setPresetIndice(null);
+                  }}
+                  aria-valuetext={porcento(imposto, 3)}
+                  style={estiloFaixa(imposto, 0.25)}
+                />
+              </label>
+            </details>
+            {presetAtivo?.nota && <p className="nota">{presetAtivo.nota}</p>}
+          </fieldset>
+        </section>
+        <div className="area-pagamento">{pagamento(comparacao)}</div>
+      </div>
+
+      <aside className="coluna-saida" aria-label={t('custo.resultado')}>
+        <div className={`cartao-saldo${resultado ? '' : ' vazio'}`} aria-live="polite">
           <p className="rotulo">{t('custo.voce')}</p>
           {resultado ? (
             <>
@@ -258,7 +264,6 @@ export function CustoReal({ disponiveis, forma, spread, spreads, onAdicionarGast
           )}
         </div>
 
-        {pagamento(comparacao)}
 
         {resultado && preco > 0 && (
           <div className="adicionar-viagem">
@@ -287,54 +292,54 @@ export function CustoReal({ disponiveis, forma, spread, spreads, onAdicionarGast
             )}
           </div>
         )}
+
+        {resultado && cotacao && (
+          <div className="area-detalhes">
+            <section aria-labelledby="titulo-conta">
+              <h3 id="titulo-conta" className="titulo-secao">{t('custo.contaTitulo')}</h3>
+              <ul className="extrato">
+                <li>
+                  <span className="extrato-icone"><IconeEtiqueta /></span>
+                  <span className="extrato-texto">
+                    {t('custo.comercial')}
+                    <small>1 {codigo} = {fmtCotacao(cotacao, casa)}</small>
+                  </span>
+                  <span className="extrato-valor">{moeda(resultado.parcelas.base, casa)}</span>
+                </li>
+                {resultado.parcelas.impostoLocal > 0 && (
+                  <li>
+                    <span className="extrato-icone"><IconeRecibo /></span>
+                    <span className="extrato-texto">
+                      {t('custo.imposto')}
+                      <small>{t('custo.impostoNota', { pct: porcento(imposto, 3) })}</small>
+                    </span>
+                    <span className="extrato-valor">+ {moeda(resultado.parcelas.impostoLocal, casa)}</span>
+                  </li>
+                )}
+                <li>
+                  <span className="extrato-icone"><IconeTroca /></span>
+                  <span className="extrato-texto">
+                    {t('custo.spread')}
+                    <small>{t('custo.spreadNota', { pct: porcento(spread, 2) })}</small>
+                  </span>
+                  <span className="extrato-valor">+ {moeda(resultado.parcelas.spread, casa)}</span>
+                </li>
+                {(tarifaAtual > 0 || resultado.parcelas.iof > 0) && (
+                  <li>
+                    <span className="extrato-icone"><IconeBanco /></span>
+                    <span className="extrato-texto">
+                      {nomeTarifa.charAt(0).toUpperCase() + nomeTarifa.slice(1)}
+                      <small>{porcento(tarifaAtual)} · {t(TEXTOS_FORMA[forma].nome).toLowerCase()}</small>
+                    </span>
+                    <span className="extrato-valor">+ {moeda(resultado.parcelas.iof, casa)}</span>
+                  </li>
+                )}
+              </ul>
+            </section>
+
+          </div>
+        )}
       </aside>
-
-      {resultado && cotacao && (
-        <div className="area-detalhes pilha">
-          <section aria-labelledby="titulo-conta">
-            <h3 id="titulo-conta" className="titulo-secao">{t('custo.contaTitulo')}</h3>
-            <ul className="extrato">
-              <li>
-                <span className="extrato-icone"><IconeEtiqueta /></span>
-                <span className="extrato-texto">
-                  {t('custo.comercial')}
-                  <small>1 {codigo} = {fmtCotacao(cotacao, casa)}</small>
-                </span>
-                <span className="extrato-valor">{moeda(resultado.parcelas.base, casa)}</span>
-              </li>
-              {resultado.parcelas.impostoLocal > 0 && (
-                <li>
-                  <span className="extrato-icone"><IconeRecibo /></span>
-                  <span className="extrato-texto">
-                    {t('custo.imposto')}
-                    <small>{t('custo.impostoNota', { pct: porcento(imposto, 3) })}</small>
-                  </span>
-                  <span className="extrato-valor">+ {moeda(resultado.parcelas.impostoLocal, casa)}</span>
-                </li>
-              )}
-              <li>
-                <span className="extrato-icone"><IconeTroca /></span>
-                <span className="extrato-texto">
-                  {t('custo.spread')}
-                  <small>{t('custo.spreadNota', { pct: porcento(spread, 2) })}</small>
-                </span>
-                <span className="extrato-valor">+ {moeda(resultado.parcelas.spread, casa)}</span>
-              </li>
-              {(tarifaAtual > 0 || resultado.parcelas.iof > 0) && (
-                <li>
-                  <span className="extrato-icone"><IconeBanco /></span>
-                  <span className="extrato-texto">
-                    {nomeTarifa.charAt(0).toUpperCase() + nomeTarifa.slice(1)}
-                    <small>{porcento(tarifaAtual)} · {t(TEXTOS_FORMA[forma].nome).toLowerCase()}</small>
-                  </span>
-                  <span className="extrato-valor">+ {moeda(resultado.parcelas.iof, casa)}</span>
-                </li>
-              )}
-            </ul>
-          </section>
-
-        </div>
-      )}
     </div>
   );
 }
