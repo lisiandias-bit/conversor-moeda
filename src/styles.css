@@ -529,3 +529,86 @@ body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 @supports not (backdrop-filter: blur(1px)) {
   .vidro, .extrato { background: rgba(28, 34, 30, .92); }
 }
+
+/* Foto da etiqueta */
+.icone-botao.camera { width: 48px; height: 48px; flex: none; color: var(--lima); }
+.icone-botao.camera.lendo { animation: pulsar 1.2s var(--curva) infinite; }
+.aviso-foto { margin: 0; padding: var(--e3) var(--e4); border-radius: var(--raio-xs); background: var(--lima-suave); color: var(--lima); font-size: .9rem; line-height: 1.45; }
+.aviso-foto.erro-foto { background: rgba(255, 179, 161, .1); color: var(--alerta); }
+@keyframes pulsar { 50% { opacity: .45; } }
+
+/* Guardar na viagem */
+.adicionar-viagem { display: flex; gap: var(--e2); margin-top: var(--e3); }
+.adicionar-viagem input {
+  flex: 1; min-width: 0; min-height: 48px; padding: 0 var(--e4); border-radius: var(--raio-sm);
+  border: 1px solid var(--borda); background: rgba(0, 0, 0, .28); color: var(--texto); font: inherit; font-size: 1rem;
+}
+.adicionar-viagem input:focus { outline: none; border-color: var(--lima); }
+.adicionar-viagem input::placeholder { color: var(--apagado); }
+.botao-viagem {
+  flex: none; display: inline-flex; align-items: center; gap: var(--e2); min-height: 48px; padding: 0 var(--e4);
+  border-radius: var(--raio-sm); border: 1px solid var(--lima-borda); background: var(--lima-suave); color: var(--lima);
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.adicionado { display: flex; align-items: center; gap: var(--e2); margin: 0; min-height: 48px; color: var(--lima); font-weight: 650; }
+.link {
+  border: 0; background: none; padding: var(--e2) var(--e1); min-height: 44px; font: inherit; font-weight: 700;
+  color: var(--lima); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.link.perigo { color: var(--alerta); }
+
+/* Microfone no assistente */
+.enviar.microfone { background: var(--vidro-forte); color: var(--texto); }
+.enviar.microfone.ouvindo { background: var(--alerta); color: var(--lima-escuro); animation: pulsar 1.2s var(--curva) infinite; }
+
+/* Aba Viagem */
+.abas .contador {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px;
+  border-radius: 999px; background: var(--lima); color: var(--lima-escuro); font-size: .72rem; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.viagem { display: grid; gap: var(--e4); }
+.viagem-moedas { list-style: none; margin: var(--e4) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--e2); }
+.viagem-moedas li {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
+  background: rgba(0, 0, 0, .25); font-size: .85rem; font-weight: 650; font-variant-numeric: tabular-nums;
+}
+.viagem-titulo { margin: 0; font-size: 1.05rem; }
+.viagem-lista { padding: 0; background: none; border: 0; }
+.viagem-lista .remover { flex: none; color: var(--suave); }
+.viagem-nota { margin: 0; color: var(--suave); font-size: .82rem; }
+.viagem-aviso {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--e3); margin: 0;
+  padding: var(--e1) var(--e2) var(--e1) var(--e4); border-radius: var(--raio-sm); background: var(--vidro-forte); font-weight: 600;
+}
+.viagem-limpar { display: grid; gap: var(--e1); margin: 0; color: var(--alerta); font-weight: 600; }
+.viagem-limpar span { display: flex; gap: var(--e3); }
+.viagem-nova { justify-self: start; color: var(--suave); }
+.viagem-vazia { justify-items: start; }
+.viagem-vazia h2 { margin: 0; font-size: 1.2rem; }
+.viagem-vazia p { margin: 0; color: var(--suave); line-height: 1.5; max-width: 52ch; }
+.viagem-vazia-icone {
+  display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: var(--raio-xs);
+  background: var(--lima-suave); color: var(--lima);
+}
+
+@media (max-width: 640px) {
+  .adicionar-viagem { flex-direction: column; }
+  .botao-viagem { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icone-botao.camera.lendo, .enviar.microfone.ouvindo { animation: none; }
+}
+
+/* Moeda de casa e idioma, logo abaixo do título */
+.preferencias { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e3); margin-top: var(--e5); }
+.preferencia { display: inline-flex; align-items: center; gap: var(--e2); }
+.preferencia-rotulo { color: var(--suave); font-size: .9rem; font-weight: 600; }
+.idiomas {
+  display: inline-flex; padding: 3px; border-radius: 999px; background: var(--vidro); border: 1px solid var(--borda);
+}
+.idiomas button {
+  min-width: 44px; min-height: 40px; padding: 0 var(--e3); border: 0; border-radius: 999px; background: none;
+  color: var(--suave); font: inherit; font-size: .85rem; font-weight: 750; letter-spacing: .04em; cursor: pointer;
+}
+.idiomas button[aria-checked="true"] { background: var(--texto); color: var(--lima-escuro); }
+.preferencias + .botao-instalar { margin-top: var(--e3); }

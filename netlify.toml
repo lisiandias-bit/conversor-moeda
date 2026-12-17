@@ -27,3 +27,8 @@
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+[[redirects]]
+  from = "/api/etiqueta"
+  to = "/.netlify/functions/etiqueta"
+  status = 200

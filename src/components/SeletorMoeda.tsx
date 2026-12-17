@@ -3,13 +3,13 @@ import { createPortal } from 'react-dom';
 import { buscarMoedas, nomeMoeda, ordenarPorNome, POPULARES } from '../lib/moedas';
 import { lerRecentes, registrarRecente } from '../lib/recentes';
 import { cotacao } from '../lib/formato';
+import { useAmbiente } from './Ambiente';
 import { Bandeira } from './Bandeira';
 import { IconeBusca, IconeCheck, IconeFechar, IconeSeta } from './Icones';
 
 interface Props {
   /** Códigos com cotação disponível. */
   disponiveis: string[];
-  taxas: Record<string, number>;
   /** Moeda selecionada (modo "trocar"). Sem valor, o gatilho é o `rotuloGatilho`. */
   valor?: string;
   onEscolher: (codigo: string) => void;
@@ -32,14 +32,14 @@ interface Grupo {
 // No desktop abre como popover; no celular, como painel que sobe de baixo (CSS).
 export function SeletorMoeda({
   disponiveis,
-  taxas,
   valor,
   onEscolher,
   ocultar = [],
   rotuloGatilho,
   classeGatilho = 'seletor-gatilho',
-  titulo = 'Escolher moeda'
+  titulo
 }: Props) {
+  const { t, casa, cotar } = useAmbiente();
   const id = useId();
   const [aberto, setAberto] = useState(false);
   const [termo, setTermo] = useState('');
@@ -56,15 +56,15 @@ export function SeletorMoeda({
   const visiveis = useMemo(() => disponiveis.filter((c) => !ocultar.includes(c)), [disponiveis, ocultar]);
 
   const grupos = useMemo<Grupo[]>(() => {
-    if (termo.trim()) return [{ id: 'resultados', rotulo: 'Resultados', codigos: buscarMoedas(termo, visiveis) }];
+    if (termo.trim()) return [{ id: 'resultados', rotulo: t('seletor.resultados'), codigos: buscarMoedas(termo, visiveis) }];
     const recentes = aberto ? lerRecentes().filter((c) => visiveis.includes(c)) : [];
     const populares = POPULARES.filter((c) => visiveis.includes(c) && !recentes.includes(c));
     return [
-      { id: 'recentes', rotulo: 'Recentes', codigos: recentes },
-      { id: 'populares', rotulo: 'Mais usadas', codigos: populares },
-      { id: 'todas', rotulo: `Todas as moedas (${visiveis.length})`, codigos: ordenarPorNome(visiveis) }
+      { id: 'recentes', rotulo: t('seletor.recentes'), codigos: recentes },
+      { id: 'populares', rotulo: t('seletor.populares'), codigos: populares },
+      { id: 'todas', rotulo: t('seletor.todas', { n: visiveis.length }), codigos: ordenarPorNome(visiveis) }
     ].filter((g) => g.codigos.length > 0);
-  }, [termo, visiveis, aberto]);
+  }, [termo, visiveis, aberto, t]);
 
   // Lista achatada para a navegação por setas; cada opção tem um id único por grupo.
   const opcoes = useMemo(
@@ -129,7 +129,7 @@ export function SeletorMoeda({
   const conteudo = (
     <>
           <div className="seletor-fundo" aria-hidden="true" onClick={() => fechar()} />
-          <div className="seletor-painel" ref={painel} role="dialog" aria-modal="false" aria-label={titulo}>
+          <div className="seletor-painel" ref={painel} role="dialog" aria-modal="false" aria-label={titulo ?? t('seletor.titulo')}>
             <div className="seletor-alca" aria-hidden="true" />
             <div className="seletor-busca">
               <IconeBusca />
@@ -140,24 +140,22 @@ export function SeletorMoeda({
                 aria-controls={idLista}
                 aria-autocomplete="list"
                 aria-activedescendant={opcoes[ativo]?.idOpcao}
-                aria-label="Buscar moeda por nome, país ou código"
-                placeholder="Buscar: dólar, Japão, CLP…"
+                aria-label={t('seletor.buscarRotulo')}
+                placeholder={t('seletor.buscar')}
                 autoComplete="off"
                 spellCheck={false}
                 value={termo}
                 onChange={(e) => setTermo(e.target.value)}
                 onKeyDown={aoTeclar}
               />
-              <button type="button" className="icone-botao" aria-label="Fechar" onClick={() => fechar()}>
+              <button type="button" className="icone-botao" aria-label={t('seletor.fechar')} onClick={() => fechar()}>
                 <IconeFechar />
               </button>
             </div>
 
-            <div className="seletor-lista" id={idLista} role="listbox" aria-label="Moedas" ref={lista}>
+            <div className="seletor-lista" id={idLista} role="listbox" aria-label={t('seletor.lista')} ref={lista}>
               {opcoes.length === 0 && (
-                <p className="seletor-vazio">
-                  Nenhuma moeda para “{termo}”. Tente o nome do país ou o código, como JPY.
-                </p>
+                <p className="seletor-vazio">{t('seletor.nada', { termo })}</p>
               )}
               {grupos.map((g) => (
                 <div key={g.id} role="group" aria-labelledby={`${id}-${g.id}-rotulo`}>
@@ -167,7 +165,7 @@ export function SeletorMoeda({
                   {g.codigos.map((codigo) => {
                     indice += 1;
                     const i = indice;
-                    const taxa = taxas[codigo];
+                    const taxa = codigo === casa ? undefined : cotar(codigo);
                     return (
                       <div
                         key={codigo}
@@ -183,7 +181,7 @@ export function SeletorMoeda({
                           {nomeMoeda(codigo)}
                           <small>{codigo}</small>
                         </span>
-                        {taxa ? <span className="seletor-taxa">{cotacao(taxa)}</span> : null}
+                        {taxa ? <span className="seletor-taxa">{cotacao(taxa, casa)}</span> : null}
                         {codigo === valor && <span className="seletor-check"><IconeCheck /></span>}
                       </div>
                     );
@@ -203,7 +201,7 @@ export function SeletorMoeda({
         className={classeGatilho}
         aria-haspopup="dialog"
         aria-expanded={aberto}
-        aria-label={valor ? `Moeda: ${nomeMoeda(valor)} (${valor}). Trocar moeda` : undefined}
+        aria-label={valor ? t('seletor.trocar', { nome: nomeMoeda(valor), codigo: valor }) : undefined}
         onClick={() => (aberto ? fechar() : setAberto(true))}
       >
         {valor ? (

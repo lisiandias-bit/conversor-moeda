@@ -46,3 +46,15 @@ describe('limite de uso do assistente', () => {
     expect(chaves).toContain(`visitante/${hashVisitante('1.2.3.4')}`);
   });
 });
+
+describe('perguntas restantes', () => {
+  it('conta para baixo a cada pergunta e consulta sem gastar', async () => {
+    const { consultarRestantes } = await import('../netlify/lib/limite');
+    const armazem = armazemEmMemoria();
+    expect(await consultarRestantes(armazem, '1.1.1.1', AGORA)).toBe(POR_VISITANTE);
+    const r = await registrarPergunta(armazem, '1.1.1.1', AGORA);
+    expect(r).toEqual({ ok: true, restantes: POR_VISITANTE - 1 });
+    expect(await consultarRestantes(armazem, '1.1.1.1', AGORA)).toBe(POR_VISITANTE - 1);
+    expect(await consultarRestantes(armazem, '1.1.1.1', AGORA)).toBe(POR_VISITANTE - 1);
+  });
+});
