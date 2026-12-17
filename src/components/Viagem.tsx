@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { FORMAS_PAGAMENTO } from '../lib/config';
-import { moeda } from '../lib/formato';
+import { localeAtual, moeda } from '../lib/formato';
 import { resumir, type Gasto } from '../lib/viagem';
+import { useAmbiente } from './Ambiente';
 import { Bandeira } from './Bandeira';
 import { IconeLixo, IconeMala } from './Icones';
-import { ICONES_FORMA, NOME_CURTO } from './Pagamento';
+import { Negrito } from './Negrito';
+import { ICONES_FORMA, TEXTOS_FORMA } from './Pagamento';
 
 interface Props {
   gastos: Gasto[];
@@ -15,11 +16,15 @@ interface Props {
 }
 
 const dataCurta = (iso: string) =>
-  new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  new Date(iso).toLocaleString(localeAtual(), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-export function Viagem({ gastos, onRemover, onDesfazer, onLimpar, onNovaCompra }: Props) {
+export function Viagem({ gastos: todos, onRemover, onDesfazer, onLimpar, onNovaCompra }: Props) {
+  const { t, casa, nomeTarifa } = useAmbiente();
   const [removido, setRemovido] = useState<Gasto | null>(null);
   const [confirmandoLimpar, setConfirmandoLimpar] = useState(false);
+  // O total só soma compras feitas com a mesma moeda de casa: não dá para somar rúpias com reais.
+  const gastos = todos.filter((g) => g.casa === casa);
+  const outraCasa = todos.length - gastos.length;
   const resumo = resumir(gastos);
 
   function remover(g: Gasto) {
@@ -33,13 +38,11 @@ export function Viagem({ gastos, onRemover, onDesfazer, onLimpar, onNovaCompra }
         <span className="viagem-vazia-icone" aria-hidden="true">
           <IconeMala />
         </span>
-        <h2>Nenhum gasto guardado ainda</h2>
-        <p>
-          Na aba "Uma compra", calcule o preço e toque em <strong>Guardar na viagem</strong>. Aqui você vê quanto já
-          gastou em reais e quanto disso foi só de IOF e spread.
-        </p>
+        <h2>{t('viagem.vazioTitulo')}</h2>
+        <p><Negrito texto={t('viagem.vazioTexto')} /></p>
+        {outraCasa > 0 && <p>{t('viagem.outraCasa', { n: outraCasa })}</p>}
         <button type="button" className="botao-primario" onClick={onNovaCompra}>
-          Calcular uma compra
+          {t('viagem.calcular')}
         </button>
       </section>
     );
@@ -47,14 +50,14 @@ export function Viagem({ gastos, onRemover, onDesfazer, onLimpar, onNovaCompra }
 
   return (
     <div className="viagem">
-      <section className="cartao-saldo" aria-label="Total da viagem">
+      <section className="cartao-saldo" aria-label={t('viagem.total')}>
         <p className="rotulo">
-          Total da viagem · {resumo.quantidade} {resumo.quantidade === 1 ? 'compra' : 'compras'}
+          {t('viagem.total')} · {t(resumo.quantidade === 1 ? 'viagem.compra' : 'viagem.compras', { n: resumo.quantidade })}
         </p>
-        <p className="total">{moeda(resumo.total, 'BRL')}</p>
-        <p className="sub">{moeda(resumo.taxas, 'BRL')} foram só IOF e spread</p>
+        <p className="total">{moeda(resumo.total, casa)}</p>
+        <p className="sub">{t('viagem.soTaxas', { valor: moeda(resumo.taxas, casa), tarifa: nomeTarifa })}</p>
         {resumo.porMoeda.length > 0 && (
-          <ul className="viagem-moedas" aria-label="Gasto em cada moeda">
+          <ul className="viagem-moedas" aria-label={t('viagem.porMoeda')}>
             {resumo.porMoeda.map((m) => (
               <li key={m.moeda}>
                 <Bandeira codigo={m.moeda} tamanho={18} /> {moeda(m.preco, m.moeda)}
@@ -66,7 +69,7 @@ export function Viagem({ gastos, onRemover, onDesfazer, onLimpar, onNovaCompra }
 
       {removido && (
         <p className="viagem-aviso" role="status">
-          Gasto removido.
+          {t('viagem.removido')}
           <button
             type="button"
             className="link"
@@ -75,57 +78,58 @@ export function Viagem({ gastos, onRemover, onDesfazer, onLimpar, onNovaCompra }
               setRemovido(null);
             }}
           >
-            Desfazer
+            {t('viagem.desfazer')}
           </button>
         </p>
       )}
 
       {gastos.length > 0 && (
         <section className="vidro bloco">
-          <h2 className="viagem-titulo">Compras</h2>
+          <h2 className="viagem-titulo">{t('viagem.lista')}</h2>
           <ul className="extrato viagem-lista">
             {[...gastos].reverse().map((g) => (
               <li key={g.id}>
-                <span className="extrato-icone" title={FORMAS_PAGAMENTO[g.forma].nome}>
+                <span className="extrato-icone" title={t(TEXTOS_FORMA[g.forma].nome)}>
                   {ICONES_FORMA[g.forma]}
                 </span>
                 <span className="extrato-texto">
-                  {g.descricao ?? `Compra em ${g.moeda}`}
+                  {g.descricao ?? t('viagem.semNome', { moeda: g.moeda })}
                   <small>
-                    {moeda(g.preco, g.moeda)} · {NOME_CURTO[g.forma]} · {dataCurta(g.data)}
+                    {moeda(g.preco, g.moeda)} · {t(TEXTOS_FORMA[g.forma].curto)} · {dataCurta(g.data)}
                   </small>
                 </span>
                 <span className="extrato-valor">
-                  <strong>{moeda(g.total, 'BRL')}</strong>
-                  <small>+{moeda(g.taxas, 'BRL')} taxas</small>
+                  <strong>{moeda(g.total, casa)}</strong>
+                  <small>{t('viagem.taxas', { valor: moeda(g.taxas, casa) })}</small>
                 </span>
                 <button
                   type="button"
                   className="icone-botao remover"
                   onClick={() => remover(g)}
-                  aria-label={`Remover ${g.descricao ?? `compra de ${moeda(g.preco, g.moeda)}`}`}
+                  aria-label={t('viagem.remover', { nome: g.descricao ?? moeda(g.preco, g.moeda) })}
                 >
                   <IconeLixo />
                 </button>
               </li>
             ))}
           </ul>
-          <p className="viagem-nota">Os valores em reais ficam com a cotação do momento em que você guardou.</p>
+          <p className="viagem-nota">{t('viagem.nota')}</p>
+          {outraCasa > 0 && <p className="viagem-nota">{t('viagem.outraCasa', { n: outraCasa })}</p>}
           {confirmandoLimpar ? (
             <p className="viagem-limpar" role="alert">
-              Apagar as {gastos.length} compras desta viagem? Não dá para desfazer.
+              {t('viagem.apagarPergunta', { n: todos.length })}
               <span>
                 <button type="button" className="link perigo" onClick={() => { onLimpar(); setConfirmandoLimpar(false); setRemovido(null); }}>
-                  Apagar tudo
+                  {t('viagem.apagar')}
                 </button>
                 <button type="button" className="link" onClick={() => setConfirmandoLimpar(false)}>
-                  Cancelar
+                  {t('viagem.cancelar')}
                 </button>
               </span>
             </p>
           ) : (
             <button type="button" className="link viagem-nova" onClick={() => setConfirmandoLimpar(true)}>
-              Começar uma nova viagem
+              {t('viagem.nova')}
             </button>
           )}
         </section>

@@ -87,9 +87,14 @@ export async function registrarPergunta(armazem: Armazem, ip: string, agora = Da
   return { ok: true, restantes: Math.min(POR_VISITANTE - visitante.n - 1, POR_DIA - dia.n - 1) };
 }
 
-export function mensagemLimite(r: Extract<Resultado, { ok: false }>): string {
+export function mensagemLimite(r: Extract<Resultado, { ok: false }>, idioma: 'pt' | 'en' = 'pt'): string {
+  const minutos = Math.max(1, Math.ceil(r.tentarEmSegundos / 60));
+  if (idioma === 'en') {
+    return r.motivo === 'visitante'
+      ? `You've used the ${POR_VISITANTE} questions for this hour (the assistant and photo reading share the same limit). Try again in ${minutos} min. The calculators still work.`
+      : 'The assistant reached today’s question limit. Come back tomorrow. The calculators still work.';
+  }
   if (r.motivo === 'visitante') {
-    const minutos = Math.max(1, Math.ceil(r.tentarEmSegundos / 60));
     return `Você usou as ${POR_VISITANTE} perguntas desta hora (o assistente e a leitura de fotos dividem o mesmo limite). Tente de novo em ${minutos} min. As calculadoras continuam funcionando.`;
   }
   return 'O assistente atingiu o limite de perguntas de hoje. Volte amanhã. As calculadoras continuam funcionando.';

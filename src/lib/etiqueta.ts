@@ -1,4 +1,6 @@
 import { ErroAssistente } from './assistente';
+import type { Idioma } from './casa';
+import type { Tradutor } from './i18n';
 
 export interface LeituraEtiqueta {
   preco: number;
@@ -22,22 +24,22 @@ async function reduzirFoto(arquivo: File): Promise<string> {
 }
 
 /** Manda a foto para a IA ler preço e moeda. Quem calcula continua sendo o app. */
-export async function lerEtiqueta(arquivo: File, moedaAtual: string): Promise<LeituraEtiqueta> {
+export async function lerEtiqueta(arquivo: File, moedaAtual: string, idioma: Idioma, t: Tradutor): Promise<LeituraEtiqueta> {
   let imagem: string;
   try {
     imagem = await reduzirFoto(arquivo);
   } catch {
-    throw new ErroAssistente('Não consegui abrir essa foto. Tente tirar outra.');
+    throw new ErroAssistente(t('erro.abrirFoto'));
   }
   const resposta = await fetch('/api/etiqueta', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ imagem, moedaAtual })
+    body: JSON.stringify({ imagem, moedaAtual, idioma })
   }).catch(() => null);
-  if (!resposta) throw new ErroAssistente('Sem internet. A leitura da foto precisa de conexão; digite o preço.');
+  if (!resposta) throw new ErroAssistente(t('erro.semInternetFoto'));
   const dados = await resposta.json().catch(() => null);
   if (!resposta.ok || !dados?.ok) {
-    throw new ErroAssistente(dados?.erro ?? 'Não foi possível ler a foto. Tente de novo.', dados?.restantes ?? null);
+    throw new ErroAssistente(dados?.erro ?? t('erro.foto'), dados?.restantes ?? null);
   }
   return { preco: dados.preco, moeda: dados.moeda, descricao: dados.descricao, restantes: dados.restantes ?? null };
 }

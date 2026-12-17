@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buscarMoedas, CODIGOS_CONHECIDOS, nomeMoeda, normalizar, paises } from './moedas';
+import { buscarMoedas, CODIGOS_CONHECIDOS, definirIdiomaMoedas, moedaDoPais, nomeMoeda, normalizar, paises } from './moedas';
 
 const TODAS = CODIGOS_CONHECIDOS;
 
 describe('catálogo de moedas', () => {
-  it('cobre as principais moedas do mundo, sem o real', () => {
+  it('cobre as principais moedas do mundo, inclusive o real', () => {
     expect(TODAS.length).toBeGreaterThan(150);
-    expect(TODAS).not.toContain('BRL');
-    for (const c of ['USD', 'EUR', 'JPY', 'CLP', 'MXN', 'XOF', 'ZAR']) expect(TODAS).toContain(c);
+    for (const c of ['BRL', 'USD', 'EUR', 'JPY', 'CLP', 'MXN', 'XOF', 'ZAR', 'INR', 'CNY', 'AUD']) expect(TODAS).toContain(c);
   });
 
   it('dá nomes em português', () => {
@@ -37,10 +36,28 @@ describe('busca de moedas', () => {
     expect(dolares[0]).toBe('USD');
     expect(dolares).toContain('CAD');
     expect(dolares).toContain('AUD');
-    expect(buscarMoedas('peso', TODAS).slice(0, 3)).toEqual(['ARS', 'CLP', 'UYU']);
+    expect(buscarMoedas('peso', TODAS).slice(0, 2)).toEqual(['MXN', 'ARS']);
   });
 
   it('devolve vazio quando nada combina', () => {
     expect(buscarMoedas('zzzz', TODAS)).toEqual([]);
+  });
+});
+
+describe('moeda de casa e idioma', () => {
+  it('acha a moeda pelo país do aparelho', () => {
+    expect(moedaDoPais('IN')).toBe('INR');
+    expect(moedaDoPais('au')).toBe('AUD');
+    expect(moedaDoPais('PT')).toBe('EUR');
+    expect(moedaDoPais('BR')).toBe('BRL');
+    expect(moedaDoPais('ZZ')).toBeUndefined();
+  });
+
+  it('troca o idioma dos nomes e da busca', () => {
+    definirIdiomaMoedas('en-US');
+    expect(nomeMoeda('JPY')).toBe('Japanese Yen');
+    expect(buscarMoedas('japan', ['USD', 'JPY'])).toEqual(['JPY']);
+    definirIdiomaMoedas('pt-BR');
+    expect(nomeMoeda('USD')).toBe('Dólar americano');
   });
 });

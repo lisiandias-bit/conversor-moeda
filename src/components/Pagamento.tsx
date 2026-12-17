@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
+import { usaIof } from '../lib/casa';
 import { FORMAS_PAGAMENTO, type FormaPagamento } from '../lib/config';
 import { estiloFaixa, porcento } from '../lib/formato';
+import type { Chave } from '../lib/i18n';
+import { useAmbiente } from './Ambiente';
 import { IconeCartao, IconeCheck, IconeGlobo, IconeNotas } from './Icones';
 
 interface Props {
@@ -8,6 +11,8 @@ interface Props {
   spread: number;
   onForma: (forma: FormaPagamento) => void;
   onSpread: (spread: number) => void;
+  /** Taxa do cartão no exterior (só quando a moeda de casa não é o real). */
+  onTarifa: (tarifa: number) => void;
 }
 
 export const ICONES_FORMA: Record<FormaPagamento, ReactNode> = {
@@ -16,19 +21,24 @@ export const ICONES_FORMA: Record<FormaPagamento, ReactNode> = {
   especie: <IconeNotas />
 };
 
-export const NOME_CURTO: Record<FormaPagamento, string> = {
-  credito: 'Crédito',
-  debito: 'Conta global',
-  especie: 'Espécie'
+/** Chaves de tradução do nome curto, do nome completo e da descrição de cada forma. */
+export const TEXTOS_FORMA: Record<FormaPagamento, { curto: Chave; nome: Chave; desc: Chave }> = {
+  credito: { curto: 'forma.credito', nome: 'forma.credito.nome', desc: 'forma.credito.desc' },
+  debito: { curto: 'forma.debito', nome: 'forma.debito.nome', desc: 'forma.debito.desc' },
+  especie: { curto: 'forma.especie', nome: 'forma.especie.nome', desc: 'forma.especie.desc' }
 };
 
-// Escolha da forma de pagamento (define o IOF) e do spread do banco do usuário.
-export function Pagamento({ forma, spread, onForma, onSpread }: Props) {
-  const perfil = FORMAS_PAGAMENTO[forma];
+// Escolha da forma de pagamento e das taxas do banco: o spread e, fora do Brasil,
+// a taxa do cartão no exterior (no Brasil ela é o IOF, fixado em lei).
+export function Pagamento({ forma, spread, onForma, onSpread, onTarifa }: Props) {
+  const { t, casa, tarifa } = useAmbiente();
+  const tarifaAtual = tarifa(forma);
+  const ajustaTarifa = !usaIof(casa);
+  const rotuloTarifa = ajustaTarifa ? t('tarifa.exteriorTitulo') : t('tarifa.iof');
   return (
     <fieldset className="vidro bloco">
-      <legend className="titulo-bloco">Como você vai pagar?</legend>
-      <div className="tiles" role="radiogroup" aria-label="Forma de pagamento">
+      <legend className="titulo-bloco">{t('pagamento.titulo')}</legend>
+      <div className="tiles" role="radiogroup" aria-label={t('pagamento.grupo')}>
         {(Object.keys(FORMAS_PAGAMENTO) as FormaPagamento[]).map((chave) => (
           <button
             key={chave}
@@ -39,24 +49,27 @@ export function Pagamento({ forma, spread, onForma, onSpread }: Props) {
             onClick={() => onForma(chave)}
           >
             <span className="tile-icone">{ICONES_FORMA[chave]}</span>
-            <span>{NOME_CURTO[chave]}</span>
+            <span>{t(TEXTOS_FORMA[chave].curto)}</span>
             <span className="tile-check" aria-hidden="true"><IconeCheck /></span>
           </button>
         ))}
       </div>
       <p className="nota">
-        {perfil.descricao} · IOF {porcento(perfil.iof)}
+        {t(TEXTOS_FORMA[forma].desc)} · {rotuloTarifa} {porcento(tarifaAtual)}
       </p>
 
-      {/* O spread é um ajuste fino: fica recolhido, com o valor atual visível. */}
+      {/* As taxas são ajuste fino: ficam recolhidas, com o valor atual visível. */}
       <details className="ajuste">
         <summary>
-          <span>Ajustar taxa do banco</span>
-          <span className="ajuste-valor">spread {porcento(spread, 2)}</span>
+          <span>{t('pagamento.ajustar')}</span>
+          <span className="ajuste-valor">
+            spread {porcento(spread, 2)}
+            {ajustaTarifa ? ` · ${porcento(tarifaAtual, 2)}` : ''}
+          </span>
         </summary>
         <label className="faixa">
           <span>
-            Spread do seu banco <strong>{porcento(spread, 2)}</strong>
+            {t('pagamento.spread')} <strong>{porcento(spread, 2)}</strong>
           </span>
           <input
             type="range"
@@ -69,7 +82,27 @@ export function Pagamento({ forma, spread, onForma, onSpread }: Props) {
             style={estiloFaixa(spread, 0.08)}
           />
         </label>
-        <p className="nota">É a diferença entre a cotação comercial e a que o seu banco cobra. Confira no app do banco.</p>
+        <p className="nota">{t('pagamento.spreadNota')}</p>
+        {ajustaTarifa && (
+          <>
+            <label className="faixa">
+              <span>
+                {rotuloTarifa} <strong>{porcento(tarifaAtual, 2)}</strong>
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={0.05}
+                step={0.0025}
+                value={tarifaAtual}
+                onChange={(e) => onTarifa(Number(e.target.value))}
+                aria-valuetext={porcento(tarifaAtual, 2)}
+                style={estiloFaixa(tarifaAtual, 0.05)}
+              />
+            </label>
+            <p className="nota">{t('pagamento.tarifaNota')}</p>
+          </>
+        )}
       </details>
     </fieldset>
   );

@@ -1,15 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { FORMAS_PAGAMENTO, type CodigoMoeda, type FormaPagamento } from '../lib/config';
-import type { Taxas } from '../lib/cotacoes';
+import type { CodigoMoeda, FormaPagamento } from '../lib/config';
 import { quantoRende } from '../lib/custoReal';
-import { cotacao as fmtCotacao, lerNumero, moeda } from '../lib/formato';
+import { cotacao as fmtCotacao, lerNumero, moeda, numeroParaCampo, zeroCampo } from '../lib/formato';
 import { nomeMoeda } from '../lib/moedas';
+import { useAmbiente } from './Ambiente';
 import { Bandeira } from './Bandeira';
 import { IconeFechar, IconeMais } from './Icones';
+import { TEXTOS_FORMA } from './Pagamento';
 import { SeletorMoeda } from './SeletorMoeda';
 
 interface Props {
-  taxas: Taxas;
+  /** Moedas estrangeiras com cotação (sem a moeda de casa). */
   disponiveis: CodigoMoeda[];
   forma: FormaPagamento;
   spread: number;
@@ -17,7 +18,7 @@ interface Props {
 }
 
 const CHAVE_LISTA = 'cambio:lista';
-const LISTA_PADRAO = ['USD', 'EUR', 'GBP', 'ARS'];
+const LISTA_PADRAO = ['USD', 'EUR', 'GBP', 'JPY', 'BRL'];
 
 function lerLista(disponiveis: string[]): string[] {
   try {
@@ -26,16 +27,17 @@ function lerLista(disponiveis: string[]): string[] {
   } catch {
     /* lista padrão */
   }
-  return LISTA_PADRAO.filter((c) => disponiveis.includes(c));
+  return LISTA_PADRAO.filter((c) => disponiveis.includes(c)).slice(0, 4);
 }
 
-// "Com R$ X, quanto eu tenho em cada moeda?": a lista é do usuário (adiciona e remove).
-export function MultiMoedas({ taxas, disponiveis, forma, spread, pagamento }: Props) {
-  const [texto, setTexto] = useState('1.000');
+// "Com X na minha moeda, quanto eu tenho em cada moeda?": a lista é do usuário (adiciona e remove).
+export function MultiMoedas({ disponiveis, forma, spread, pagamento }: Props) {
+  const { t, casa, cotar, tarifa, nomeTarifa } = useAmbiente();
+  const [texto, setTexto] = useState(() => numeroParaCampo(1000));
   const [lista, setLista] = useState(() => lerLista(disponiveis));
-  const reais = lerNumero(texto);
-  const iof = FORMAS_PAGAMENTO[forma].iof;
-  const valido = Number.isFinite(reais);
+  const valor = lerNumero(texto);
+  const tarifaAtual = tarifa(forma);
+  const valido = Number.isFinite(valor);
 
   useEffect(() => {
     localStorage.setItem(CHAVE_LISTA, JSON.stringify(lista));
@@ -44,17 +46,17 @@ export function MultiMoedas({ taxas, disponiveis, forma, spread, pagamento }: Pr
   return (
     <div className="layout-custo">
       <section className="vidro bloco area-preco" aria-labelledby="titulo-multi">
-        <h2 id="titulo-multi" className="titulo-bloco">Quanto rendem seus reais</h2>
+        <h2 id="titulo-multi" className="titulo-bloco">{t('multi.titulo')}</h2>
         <div className="campo-valor">
           <span className="campo-valor-fixo">
-            <span className="bandeira bandeira-br" aria-hidden="true">R$</span>
-            <span className="seletor-codigo">BRL</span>
+            <Bandeira codigo={casa} />
+            <span className="seletor-codigo">{casa}</span>
           </span>
           <label className="campo-valor-entrada">
-            <span className="sr-only">Valor em reais</span>
+            <span className="sr-only">{t('multi.valorEm', { moeda: nomeMoeda(casa) })}</span>
             <input
               inputMode="decimal"
-              placeholder="0,00"
+              placeholder={zeroCampo()}
               autoComplete="off"
               enterKeyHint="done"
               value={texto}
@@ -65,30 +67,30 @@ export function MultiMoedas({ taxas, disponiveis, forma, spread, pagamento }: Pr
         </div>
       </section>
 
-      <aside className="area-resultado coluna-resultado" aria-label="Resultado por moeda">
+      <aside className="area-resultado coluna-resultado" aria-label={t('multi.resultado')}>
         <div className="cabecalho-lista">
-          <span>Suas moedas</span>
-          <span>Com taxas</span>
+          <span>{t('multi.suas')}</span>
+          <span>{t('multi.comTaxas')}</span>
         </div>
         <ul className="extrato">
           {lista.map((c) => {
-            const cotacao = taxas[c];
+            const cotacao = cotar(c);
             if (!cotacao) return null;
             return (
               <li key={c}>
                 <Bandeira codigo={c} tamanho={40} />
                 <span className="extrato-texto">
                   {nomeMoeda(c)}
-                  <small>1 {c} = {fmtCotacao(cotacao)}</small>
+                  <small>1 {c} = {fmtCotacao(cotacao, casa)}</small>
                 </span>
                 <span className="extrato-valor">
-                  <strong>{valido ? moeda(quantoRende(reais, cotacao, spread, iof), c) : '—'}</strong>
-                  <small>{valido ? moeda(reais / cotacao, c) : '—'} comercial</small>
+                  <strong>{valido ? moeda(quantoRende(valor, cotacao, spread, tarifaAtual), c) : '—'}</strong>
+                  <small>{t('multi.comercial', { valor: valido ? moeda(valor / cotacao, c) : '—' })}</small>
                 </span>
                 <button
                   type="button"
                   className="icone-botao remover"
-                  aria-label={`Remover ${nomeMoeda(c)}`}
+                  aria-label={t('multi.remover', { moeda: nomeMoeda(c) })}
                   onClick={() => setLista((l) => l.filter((x) => x !== c))}
                 >
                   <IconeFechar />
@@ -99,21 +101,20 @@ export function MultiMoedas({ taxas, disponiveis, forma, spread, pagamento }: Pr
           <li className="extrato-acao">
             <SeletorMoeda
               disponiveis={disponiveis}
-              taxas={taxas}
               ocultar={lista}
               onEscolher={(c) => setLista((l) => [...l, c])}
               classeGatilho="botao-adicionar"
-              titulo="Adicionar moeda"
+              titulo={t('multi.adicionar')}
               rotuloGatilho={
                 <>
                   <span className="botao-adicionar-icone"><IconeMais /></span>
-                  Adicionar moeda
+                  {t('multi.adicionar')}
                 </>
               }
             />
           </li>
         </ul>
-        <p className="nota">“Com taxas” já desconta spread e IOF de {FORMAS_PAGAMENTO[forma].nome.toLowerCase()}.</p>
+        <p className="nota">{t('multi.nota', { tarifa: nomeTarifa, forma: t(TEXTOS_FORMA[forma].nome).toLowerCase() })}</p>
       </aside>
 
       <div className="area-pagamento">{pagamento}</div>

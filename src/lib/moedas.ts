@@ -1,8 +1,8 @@
 // Catálogo de moedas: código ISO 4217 → país da bandeira e países onde é usada.
 //
-// Nomes de moedas e países vêm do próprio navegador/Node (Intl.DisplayNames, pt-BR),
-// então não há tradução para manter aqui. O app só mostra as moedas para as quais a
-// API de câmbio devolveu cotação.
+// Nomes de moedas e países vêm do próprio navegador/Node (Intl.DisplayNames, no idioma
+// do app), então não há tradução para manter aqui. O app só mostra as moedas para as
+// quais a API de câmbio devolveu cotação.
 
 export type CodigoMoeda = string;
 
@@ -19,7 +19,7 @@ const CATALOGO: Record<string, Entrada> = {
   AUD: { pais: 'AU', outros: ['KI', 'NR', 'TV'] }, AWG: { pais: 'AW' }, AZN: { pais: 'AZ' },
   BAM: { pais: 'BA' }, BBD: { pais: 'BB' }, BDT: { pais: 'BD' }, BGN: { pais: 'BG' },
   BHD: { pais: 'BH' }, BIF: { pais: 'BI' }, BMD: { pais: 'BM' }, BND: { pais: 'BN' },
-  BOB: { pais: 'BO' }, BSD: { pais: 'BS' }, BTN: { pais: 'BT' }, BWP: { pais: 'BW' },
+  BOB: { pais: 'BO' }, BRL: { pais: 'BR' }, BSD: { pais: 'BS' }, BTN: { pais: 'BT' }, BWP: { pais: 'BW' },
   BYN: { pais: 'BY' }, BZD: { pais: 'BZ' }, CAD: { pais: 'CA' }, CDF: { pais: 'CD' },
   CHF: { pais: 'CH', outros: ['LI'] }, CLP: { pais: 'CL' }, CNY: { pais: 'CN' },
   COP: { pais: 'CO' }, CRC: { pais: 'CR' }, CUP: { pais: 'CU' }, CVE: { pais: 'CV' },
@@ -67,14 +67,36 @@ const CATALOGO: Record<string, Entrada> = {
   ZMW: { pais: 'ZM' }, ZWL: { pais: 'ZW' }
 };
 
-/** Todos os códigos conhecidos pelo app (o real fica de fora: é a moeda de destino). */
+/** Todos os códigos conhecidos pelo app (qualquer um pode ser a moeda de casa). */
 export const CODIGOS_CONHECIDOS = Object.keys(CATALOGO);
 
-/** As mais buscadas por brasileiros: aparecem primeiro no seletor. */
-export const POPULARES: CodigoMoeda[] = ['USD', 'EUR', 'GBP', 'ARS', 'CLP', 'UYU', 'CAD', 'MXN', 'JPY', 'CHF', 'PYG', 'AUD'];
+/** As mais usadas por viajantes: aparecem primeiro no seletor. */
+export const POPULARES: CodigoMoeda[] = ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'AUD', 'CAD', 'CHF', 'INR', 'MXN', 'THB', 'AED', 'BRL', 'ARS'];
 
-const nomesMoeda = new Intl.DisplayNames('pt-BR', { type: 'currency' });
-const nomesPais = new Intl.DisplayNames('pt-BR', { type: 'region' });
+// Idioma dos nomes de moedas e países. O app troca quando a pessoa muda o idioma.
+let localeNomes = 'pt-BR';
+let nomesMoeda = new Intl.DisplayNames(localeNomes, { type: 'currency' });
+let nomesPais = new Intl.DisplayNames(localeNomes, { type: 'region' });
+
+export function definirIdiomaMoedas(locale: string): void {
+  if (locale === localeNomes) return;
+  localeNomes = locale;
+  nomesMoeda = new Intl.DisplayNames(locale, { type: 'currency' });
+  nomesPais = new Intl.DisplayNames(locale, { type: 'region' });
+  indice.clear();
+}
+
+/** Moeda usada no país (ISO 3166), para adivinhar a moeda de casa pelo idioma do aparelho. */
+export function moedaDoPais(pais: string): CodigoMoeda | undefined {
+  const p = pais.toUpperCase();
+  for (const [codigo, e] of Object.entries(CATALOGO)) {
+    if (e.pais === p) return codigo;
+  }
+  for (const [codigo, e] of Object.entries(CATALOGO)) {
+    if (e.outros?.includes(p)) return codigo;
+  }
+  return undefined;
+}
 
 export function moedaConhecida(codigo: string): boolean {
   return codigo in CATALOGO;
@@ -141,7 +163,7 @@ function posicaoPopular(codigo: string): number {
   return i < 0 ? POPULARES.length : i;
 }
 
-/** Lista "Todas": em ordem alfabética do nome em português. */
+/** Lista "Todas": em ordem alfabética do nome, no idioma do app. */
 export function ordenarPorNome(codigos: CodigoMoeda[]): CodigoMoeda[] {
-  return [...codigos].sort((a, b) => nomeMoeda(a).localeCompare(nomeMoeda(b), 'pt-BR'));
+  return [...codigos].sort((a, b) => nomeMoeda(a).localeCompare(nomeMoeda(b), localeNomes));
 }

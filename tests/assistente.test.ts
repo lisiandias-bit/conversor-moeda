@@ -81,7 +81,7 @@ describe('função assistente', () => {
     expect(corpo.ok).toBe(true);
     expect(corpo.calculos).toHaveLength(0);
     const tool = JSON.parse(fetchFalso.mock.calls[1][1].body).messages.at(-1);
-    expect(JSON.parse(tool.content).erro).toMatch(/não suportada/);
+    expect(JSON.parse(tool.content).erro).toMatch(/Unsupported currency/);
   });
 
   it.each([
@@ -165,5 +165,61 @@ describe('limite de uso na função', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const r = await handler(pedido({ mensagens: [{ role: 'user', content: 'oi' }], taxas: CONTEXTO.taxas, spreads: CONTEXTO.spreads }));
     expect(r.status).toBe(200);
+  });
+});
+
+describe('moeda de casa e idioma no assistente', () => {
+  beforeEach(() => {
+    vi.stubEnv('OPENAI_API_KEY', 'chave-de-teste');
+    definirArmazemParaTestes(armazemEmMemoria);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('calcula na moeda de casa e avisa o modelo dela e do idioma', async () => {
+    const fetchFalso = vi
+      .fn()
+      .mockResolvedValueOnce(
+        respostaOpenAI({
+          content: null,
+          tool_calls: [
+            {
+              id: 'c1',
+              type: 'function',
+              function: { name: 'calcular_custo_real', arguments: JSON.stringify({ preco: 100, moeda: 'USD', forma_pagamento: 'credito' }) }
+            }
+          ]
+        })
+      )
+      .mockResolvedValueOnce(respostaOpenAI({ content: 'About A$ 162.' }));
+    vi.stubGlobal('fetch', fetchFalso);
+
+    const resposta = await handler(
+      pedido({
+        mensagens: [{ role: 'user', content: 'US$ 100 sneakers?' }],
+        taxas: { USD: 5.5, AUD: 3.6 },
+        spreads: { credito: 0.04 },
+        casa: 'AUD',
+        tarifas: { credito: 0.02 },
+        idioma: 'en'
+      })
+    );
+    const corpo = await resposta.json();
+    expect(corpo.calculos[0].casa).toBe('AUD');
+    expect(corpo.calculos[0].tarifa).toBe(0.02);
+    const sistema = JSON.parse(fetchFalso.mock.calls[0][1].body).messages[0].content;
+    expect(sistema).toContain('home currency is AUD');
+    expect(sistema).not.toContain('IOF (Brazilian');
+  });
+
+  it('casa sem cotação volta para o real', async () => {
+    const fetchFalso = vi.fn().mockResolvedValue(respostaOpenAI({ content: 'ok' }));
+    vi.stubGlobal('fetch', fetchFalso);
+    await handler(pedido({ mensagens: [{ role: 'user', content: 'oi' }], taxas: { USD: 5.5 }, casa: 'XYZ' }));
+    const sistema = JSON.parse(fetchFalso.mock.calls[0][1].body).messages[0].content;
+    expect(sistema).toContain('home currency is BRL');
+    expect(sistema).toContain('IOF');
   });
 });

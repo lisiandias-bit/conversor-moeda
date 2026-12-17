@@ -67,12 +67,12 @@ export function ipDoPedido(req: Request, context?: Partial<ContextoNetlify>): st
  * ou quantos usos ainda restam (null se o armazém falhar: aí o uso segue liberado,
  * porque o saldo pré-pago da OpenAI é o teto final).
  */
-export async function contarUso(ip: string): Promise<{ bloqueio: Response } | { restantes: number | null }> {
+export async function contarUso(ip: string, idioma: 'pt' | 'en' = 'pt'): Promise<{ bloqueio: Response } | { restantes: number | null }> {
   try {
     const limite = await registrarPergunta(armazem(), ip);
     if (!limite.ok) {
       return {
-        bloqueio: json(429, { ok: false, erro: mensagemLimite(limite), restantes: 0 }, { 'Retry-After': String(limite.tentarEmSegundos) })
+        bloqueio: json(429, { ok: false, erro: mensagemLimite(limite, idioma), restantes: 0 }, { 'Retry-After': String(limite.tentarEmSegundos) })
       };
     }
     return { restantes: limite.restantes };

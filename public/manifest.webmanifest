@@ -1,7 +1,7 @@
 {
   "name": "Escuta · Câmbio de verdade",
   "short_name": "Escuta",
-  "description": "Quanto uma compra no exterior custa de verdade em reais, com IOF, spread e imposto local.",
+  "description": "Quanto uma compra no exterior custa de verdade na sua moeda, com taxas do banco e imposto local.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",

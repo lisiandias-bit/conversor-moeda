@@ -58,7 +58,7 @@ describe('função cotacoes', () => {
     expect(corpo.taxas.JPY).toBeCloseTo(5.755956 / 155.2, 6);
     expect(corpo.taxas.XAU).toBeUndefined();
     expect(corpo.taxas.BTC).toBeUndefined();
-    expect(corpo.taxas.BRL).toBeUndefined();
+    expect(corpo.taxas.BRL).toBe(1); // o real é a base: vale 1
   });
 
   it('a segunda chamada usa o cache, sem gastar outra requisição', async () => {

@@ -4,6 +4,7 @@ import { resumir, type Gasto } from './viagem';
 function gasto(parcial: Partial<Gasto>): Gasto {
   return {
     id: Math.random().toString(),
+    casa: 'BRL',
     data: '2026-12-17T10:00:00Z',
     descricao: null,
     preco: 10,

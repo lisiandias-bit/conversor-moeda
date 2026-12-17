@@ -1,3 +1,4 @@
+import type { Idioma } from './casa';
 import type { Calculo, Contexto } from './ferramentas';
 
 export interface MensagemAssistente {
@@ -17,7 +18,9 @@ export class ErroAssistente extends Error {
 /** Envia a conversa ao assistente. */
 export async function perguntar(
   mensagens: MensagemAssistente[],
-  contexto: Contexto
+  contexto: Contexto,
+  idioma: Idioma,
+  erroPadrao: string
 ): Promise<{ mensagem: MensagemAssistente; restantes: number | null }> {
   const resposta = await fetch('/api/assistente', {
     method: 'POST',
@@ -26,12 +29,15 @@ export async function perguntar(
       // Só texto vai para o servidor; os cartões de cálculo ficam na tela.
       mensagens: mensagens.map(({ role, content }) => ({ role, content })),
       taxas: contexto.taxas,
-      spreads: contexto.spreads
+      spreads: contexto.spreads,
+      casa: contexto.casa,
+      tarifas: contexto.tarifas,
+      idioma
     })
   });
   const dados = await resposta.json().catch(() => null);
   if (!resposta.ok || !dados?.ok) {
-    throw new ErroAssistente(dados?.erro ?? 'O assistente não respondeu. Tente de novo.', dados?.restantes ?? null);
+    throw new ErroAssistente(dados?.erro ?? erroPadrao, dados?.restantes ?? null);
   }
   return {
     mensagem: { role: 'assistant', content: dados.resposta, calculos: dados.calculos ?? [] },
@@ -42,7 +48,9 @@ export async function perguntar(
 /** Quantas perguntas ainda cabem nesta hora (null se não der para saber, ex.: offline). */
 export async function consultarRestantes(): Promise<number | null> {
   try {
-    const dados = await (await fetch('/api/assistente')).json();
+    const resposta = await fetch('/api/assistente');
+    if (!resposta.ok) return null;
+    const dados = await resposta.json();
     return typeof dados?.restantes === 'number' ? dados.restantes : null;
   } catch {
     return null;

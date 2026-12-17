@@ -1,6 +1,8 @@
 // Ditado por voz com o reconhecimento de fala do próprio navegador (sem custo e sem servidor).
 // Chrome/Android e Safari/iPhone têm; Firefox não, e aí o botão de microfone nem aparece.
 
+import type { Chave } from './i18n';
+
 interface ResultadoFala {
   isFinal: boolean;
   0: { transcript: string };
@@ -32,11 +34,10 @@ export function juntarFala(results: ArrayLike<ResultadoFala>): string {
   return texto.replace(/\s+/g, ' ').trim();
 }
 
-export function mensagemErroDitado(codigo: string): string | null {
-  if (codigo === 'not-allowed' || codigo === 'service-not-allowed') {
-    return 'Sem permissão para o microfone. Libere nos ajustes do navegador, ou digite a pergunta.';
-  }
+/** Texto (chave de tradução) a mostrar para cada erro do reconhecimento; null = não incomodar. */
+export function mensagemErroDitado(codigo: string): Chave | null {
+  if (codigo === 'not-allowed' || codigo === 'service-not-allowed') return 'ditado.permissao';
   if (codigo === 'no-speech' || codigo === 'aborted') return null;
-  if (codigo === 'network') return 'O ditado precisa de internet. Digite a pergunta.';
-  return 'Não consegui ouvir. Tente de novo ou digite a pergunta.';
+  if (codigo === 'network') return 'ditado.rede';
+  return 'ditado.erro';
 }
