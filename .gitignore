@@ -5,3 +5,4 @@ dist
 .trae-html-share-packages
 .screenshots
 .claude
+*.tsbuildinfo
