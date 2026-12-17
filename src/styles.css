@@ -369,11 +369,12 @@ input[type="range"]::-moz-range-thumb {
 .area-imposto { grid-area: imposto; }
 .coluna-resultado { display: grid; gap: 16px; position: sticky; top: 20px; min-width: 0; align-self: start; grid-row: 1 / span 3; }
 
-/* Quanto custa: a etiqueta (preço e imposto) à esquerda; o total e a forma de pagamento à direita;
-   embaixo, como a conta é feita. No celular: etiqueta → total → pagamento → detalhes. */
-.layout-preco { grid-template-areas: "preco resultado" "detalhes resultado"; }
-.layout-preco .coluna-resultado { grid-row: 1 / span 2; }
-.area-detalhes { grid-area: detalhes; }
+/* Preço real: duas colunas independentes no desktop (o que a pessoa informa | o resultado),
+   para uma não abrir buraco na outra. No celular as colunas se desfazem e a ordem é dada abaixo. */
+.layout-preco { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); }
+.coluna-entrada, .coluna-saida { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.layout-preco .area-preco, .layout-preco .area-pagamento { grid-area: auto; }
+
 .pilha { display: grid; gap: 16px; min-width: 0; }
 .titulo-secao { margin: 0 0 10px; font-size: .95rem; font-weight: 700; color: var(--suave); }
 .imposto { margin: 4px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--borda); display: grid; gap: 10px; min-width: 0; }
@@ -382,8 +383,14 @@ input[type="range"]::-moz-range-thumb {
 
 @media (max-width: 900px) {
   .layout-custo { grid-template-columns: minmax(0, 1fr); grid-template-areas: "preco" "resultado" "pagamento" "imposto"; }
-  .layout-preco { grid-template-areas: "preco" "resultado" "detalhes"; }
-  .coluna-resultado, .layout-preco .coluna-resultado { position: static; grid-row: auto; }
+  .layout-preco { grid-template-columns: minmax(0, 1fr); }
+  .coluna-entrada, .coluna-saida { display: contents; }
+  .layout-preco .area-preco { order: 1; }
+  .layout-preco .cartao-saldo { order: 2; }
+  .layout-preco .area-pagamento { order: 3; }
+  .layout-preco .adicionar-viagem { order: 4; }
+  .layout-preco .area-detalhes { order: 5; }
+  .coluna-resultado { position: static; grid-row: auto; }
 }
 
 /* Campo único: [bandeira código ▾ | valor], como nos apps de câmbio. */
@@ -695,4 +702,20 @@ body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .navegacao .contador { position: absolute; top: 2px; left: calc(50% + 6px); margin: 0; min-width: 18px; height: 18px; font-size: .66rem; }
   .dock:not(.aberto) .dock-barra { display: none; }
   .dock.aberto { z-index: calc(var(--z-dock) + 1); }
+}
+
+/* Celular: o topo não fica embaixo da barra de status do iPhone (app instalado em tela cheia),
+   e o conteúdo da aba ganha o respiro que antes vinha das abas (agora na barra de baixo). */
+.topo { padding-top: calc(22px + env(safe-area-inset-top)); }
+@media (max-width: 600px) {
+  .topo { padding-top: calc(14px + env(safe-area-inset-top)); }
+}
+@media (max-width: 640px) {
+  #painel-ferramenta, .esqueleto, main > .erro { margin-top: var(--e5); }
+}
+@media (max-width: 640px) {
+  /* Câmbio: bandeira menor e a cotação numa linha só, para o nome da moeda não se espremer. */
+  .extrato li { gap: 10px; }
+  .extrato li > .bandeira { width: 32px !important; height: 32px !important; }
+  .extrato-texto small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }

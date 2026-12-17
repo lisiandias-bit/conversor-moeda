@@ -84,3 +84,17 @@ Assistente fixo embaixo
 - no desktop nada muda: abas em pílula e a barra de pergunta do assistente à vista.
 
 **"Comparar com o preço em casa".** Estava solto no fim da página, separado do número que ele compara. Virou a pergunta **"E em casa, quanto custa?"** dentro do cartão do total: a pessoa vê o total e, logo abaixo, onde compensa comprar.
+
+## Revisão 3: nomes das features (UX writing)
+
+Critérios: rótulo curto (cabe na barra de baixo), na palavra que o viajante usa, dizendo o que ele ganha e não a mecânica, e o mesmo termo em todo lugar.
+
+| Antes | Agora | Em inglês | Por quê |
+|---|---|---|---|
+| Quanto custa | **Preço real** | Real price | É a promessa do app: o título pergunta "Quanto custa… de verdade?" e "real" avisa que já tem taxas e imposto. |
+| Quanto rende | **Câmbio** | Exchange | É a palavra do viajante para trocar dinheiro. A tela responde "Quanto você recebe", e a coluna de resultado se chama "Você recebe". |
+| Gastos | **Minha viagem** | My trip | Diz de quem é e o que guarda. O botão vira "Adicionar à viagem" e o total, "Total gasto na viagem". |
+
+Ajustes de layout da mesma revisão:
+- **Desktop:** o Preço real virou duas colunas independentes (o que a pessoa informa | o resultado). Antes as linhas da grade se acoplavam e abriam um buraco embaixo do preço.
+- **Celular:** respiro entre "Sua moeda" e a tela da aba, e o topo respeita a barra de status do iPhone no app instalado.
