@@ -1,3 +1,4 @@
+import { definirIdiomaDasMetricas, registrar } from './lib/metricas';
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { criarAmbiente, ProvedorAmbiente } from './components/Ambiente';
 import { SeletorMoeda } from './components/SeletorMoeda';
@@ -91,6 +92,11 @@ export function App() {
   useEffect(() => salvarGastos(gastos), [gastos]);
 
   useEffect(() => {
+    definirIdiomaDasMetricas(IDIOMA);
+    registrar('visita');
+  }, []);
+
+  useEffect(() => {
     carregarCotacoes()
       .then(setCotacoes)
       .catch((falha: Error) => setErro(falha.message));
@@ -126,6 +132,8 @@ export function App() {
 
   function irPara(nova: Aba) {
     setAba(nova);
+    if (nova === 'multi') registrar('abaCambio');
+    if (nova === 'viagem') registrar('abaViagem');
     if (window.matchMedia(CELULAR).matches) window.scrollTo({ top: 0 });
   }
 

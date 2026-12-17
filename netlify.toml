@@ -32,3 +32,14 @@
   from = "/api/etiqueta"
   to = "/.netlify/functions/etiqueta"
   status = 200
+
+# Medição de uso anônima (contadores por semana) e a página que mostra os números.
+[[redirects]]
+  from = "/api/evento"
+  to = "/.netlify/functions/evento"
+  status = 200
+
+[[redirects]]
+  from = "/api/metricas"
+  to = "/.netlify/functions/metricas"
+  status = 200

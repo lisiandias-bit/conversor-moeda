@@ -1,3 +1,4 @@
+import { registrar } from '../lib/metricas';
 import { useEffect, useRef, useState } from 'react';
 import { useAmbiente } from './Ambiente';
 import { IconeAdicionar, IconeCompartilhar, IconeFechar, IconeInstalar } from './Icones';
@@ -58,6 +59,7 @@ export function Instalar() {
   if (!plataforma) return null;
 
   async function instalar() {
+    registrar('instalar');
     if (plataforma === 'android' && evento) {
       await evento.prompt();
       const { outcome } = await evento.userChoice;

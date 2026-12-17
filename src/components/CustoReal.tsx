@@ -1,8 +1,9 @@
-import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { presetsImposto, type CodigoMoeda, type FormaPagamento } from '../lib/config';
 import { calcularCustoReal } from '../lib/custoReal';
 import { compararFormas, type OpcaoComparada } from '../lib/comparar';
 import { lerEtiqueta } from '../lib/etiqueta';
+import { registrar } from '../lib/metricas';
 import { novoId, type Gasto } from '../lib/viagem';
 import type { Tarifas } from '../lib/casa';
 import { EVENTO_RESTANTES } from './Assistente';
@@ -68,6 +69,16 @@ export function CustoReal({ disponiveis, forma, spread, spreads, onAdicionarGast
   const tarifas: Tarifas = { credito: tarifa('credito'), debito: tarifa('debito'), especie: tarifa('especie') };
   const comparacao = resultado && cotacao && preco > 0 ? compararFormas(preco, cotacao, imposto, spreads, tarifas) : null;
 
+  // Medição anônima: conta uma vez por abertura do app (ver src/lib/metricas.ts).
+  const calculou = comparacao !== null;
+  const contaGlobalVence = !!comparacao && comparacao[0].forma === 'debito' && comparacao.length > 1 && comparacao[1].aMais > 0;
+  useEffect(() => {
+    if (calculou) registrar('calculo');
+  }, [calculou]);
+  useEffect(() => {
+    if (contaGlobalVence) registrar('contaGlobalMaisBarata');
+  }, [contaGlobalVence]);
+
   const presetAtivo = presetIndice !== null ? presets[presetIndice] : undefined;
 
   async function aoEscolherFoto(e: ChangeEvent<HTMLInputElement>) {
@@ -79,6 +90,7 @@ export function CustoReal({ disponiveis, forma, spread, spreads, onAdicionarGast
     try {
       const leitura = await lerEtiqueta(arquivo, codigo, idioma, t);
       window.dispatchEvent(new CustomEvent(EVENTO_RESTANTES, { detail: leitura.restantes }));
+      registrar('foto');
       setPrecoTexto(numeroParaCampo(leitura.preco));
       setAdicionado(null);
       if (leitura.descricao) setDescricao(leitura.descricao);
@@ -99,6 +111,7 @@ export function CustoReal({ disponiveis, forma, spread, spreads, onAdicionarGast
 
   function adicionarViagem() {
     if (!resultado || !(preco > 0)) return;
+    registrar('adicionarViagem');
     const id = novoId();
     onAdicionarGasto({
       id,
