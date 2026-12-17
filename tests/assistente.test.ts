@@ -100,6 +100,6 @@ describe('função assistente', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('nope', { status: 401 })));
     const resposta = await handler(pedido({ mensagens: [{ role: 'user', content: 'oi' }], ...CONTEXTO }));
     expect(resposta.status).toBe(502);
-    expect((await resposta.json()).erro).toContain('401');
+    expect((await resposta.json()).erro).toMatch(/401: a chave OPENAI_API_KEY foi recusada/);
   });
 });

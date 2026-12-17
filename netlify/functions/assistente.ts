@@ -88,7 +88,13 @@ async function chamarOpenAI(chave: string, modelo: string, mensagens: unknown[])
   });
   if (!resposta.ok) {
     console.error('OpenAI HTTP', resposta.status, await resposta.text());
-    throw new Error(`A IA recusou o pedido (HTTP ${resposta.status}).`);
+    // Mensagens que ajudam a resolver sem precisar abrir os logs.
+    const motivo: Record<number, string> = {
+      401: 'a chave OPENAI_API_KEY foi recusada (inválida, revogada ou de outra conta)',
+      404: `o modelo "${modelo}" não está disponível nesta conta; ajuste OPENAI_MODEL`,
+      429: 'limite de uso ou créditos da conta OpenAI esgotados'
+    };
+    throw new Error(`A IA recusou o pedido (HTTP ${resposta.status}${motivo[resposta.status] ? `: ${motivo[resposta.status]}` : ''}).`);
   }
   const dados = await resposta.json();
   const mensagem = dados.choices?.[0]?.message;
@@ -102,7 +108,8 @@ async function chamarOpenAI(chave: string, modelo: string, mensagens: unknown[])
 export default async (req: Request): Promise<Response> => {
   if (req.method !== 'POST') return json(405, { ok: false, erro: 'Método não permitido. Use POST.' });
 
-  const chave = process.env.OPENAI_API_KEY;
+  // trim(): um espaço ou quebra de linha colado junto com a chave faz a OpenAI responder 401.
+  const chave = process.env.OPENAI_API_KEY?.trim();
   if (!chave) {
     console.error('OPENAI_API_KEY ausente no ambiente da função.');
     return json(500, { ok: false, erro: 'O assistente não está configurado (falta OPENAI_API_KEY).' });
