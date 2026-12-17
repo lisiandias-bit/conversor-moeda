@@ -4,12 +4,13 @@
 // servidor, em process.env.EXCHANGERATE_KEY (Netlify > Site configuration >
 // Environment variables).
 //
-// Uma única chamada traz todas as moedas, e o resultado fica em cache por 1 hora
-// (na memória da função e na CDN), em vez de uma chamada à API por conversão.
+// O plano Free permite 100 chamadas por mês e a fonte só atualiza 1 vez por dia.
+// Por isso uma única chamada traz todas as moedas e o resultado fica em cache por
+// 12 horas na CDN da Netlify (e na memória da função): no máximo ~60 chamadas/mês.
 
 const ENDPOINT = 'https://api.exchangerate.host/live';
 const MOEDAS = ['USD', 'EUR', 'GBP', 'ARS', 'CAD'];
-const CACHE_SEGUNDOS = 60 * 60;
+const CACHE_SEGUNDOS = 12 * 60 * 60;
 
 interface Cotacoes {
   ok: true;
@@ -26,7 +27,9 @@ function json(status: number, corpo: unknown, cacheavel = false): Response {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': cacheavel ? `public, max-age=300, s-maxage=${CACHE_SEGUNDOS}` : 'no-store'
+      'Cache-Control': cacheavel ? 'public, max-age=1800' : 'no-store',
+      // Cache compartilhado na CDN da Netlify: todos os usuários reaproveitam a mesma resposta.
+      ...(cacheavel && { 'Netlify-CDN-Cache-Control': `public, s-maxage=${CACHE_SEGUNDOS}, stale-while-revalidate=86400` })
     }
   });
 }

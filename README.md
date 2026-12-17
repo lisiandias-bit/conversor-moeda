@@ -6,7 +6,7 @@ Conversor de moedas para o viajante brasileiro: mostra quanto uma compra no exte
 
 - **Custo real de uma compra:** preço da etiqueta + imposto local (Sales Tax/VAT) + spread + IOF por forma de pagamento, com comparação com o preço no Brasil.
 - **Várias moedas:** quanto R$ X rende em USD, EUR, GBP, ARS e CAD, na cotação comercial e já com as taxas.
-- **Cotação em cache:** uma chamada à API por hora no servidor; a última cotação fica salva no aparelho e funciona sem internet.
+- **Cotação em cache:** no máximo duas chamadas à API por dia no servidor; a última cotação fica salva no aparelho e funciona sem internet.
 - Próximo passo: assistente em linguagem natural que usa o mesmo motor de cálculo.
 
 ## Stack
@@ -18,7 +18,7 @@ Vite + React + TypeScript no front-end, Netlify Functions no back-end e Vitest p
 | `src/lib/config.ts` | Alíquotas de IOF, spreads sugeridos e impostos locais. **Atualize aqui quando a lei mudar.** |
 | `src/lib/custoReal.ts` | Motor de cálculo (funções puras, com testes). |
 | `src/components/` | Telas. |
-| `netlify/functions/cotacoes.ts` | Busca e guarda em cache as cotações do exchangerate.host. |
+| `netlify/functions/cotacoes.ts` | Busca e guarda em cache (12 h) as cotações do exchangerate.host (plano Free: 100 chamadas/mês). |
 
 ## Rodar localmente
 

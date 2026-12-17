@@ -28,7 +28,7 @@ function lerPreferencias(): { forma: FormaPagamento; spreads: Spreads } {
 }
 
 const ROTULO_ORIGEM: Record<EstadoCotacoes['origem'], string> = {
-  online: 'Câmbio ao vivo',
+  online: 'Cotação do dia',
   cache: 'Offline · última cotação salva',
   demo: 'Cotação de demonstração'
 };
@@ -71,7 +71,7 @@ export function App() {
           <span className={`status ${cotacoes.origem}`}>
             {ROTULO_ORIGEM[cotacoes.origem]}
             <time dateTime={cotacoes.atualizadoEm}>
-              {new Date(cotacoes.atualizadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+              {new Date(cotacoes.atualizadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
             </time>
           </span>
         )}
