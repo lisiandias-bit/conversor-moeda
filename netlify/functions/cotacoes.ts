@@ -42,7 +42,12 @@ export default async (req: Request): Promise<Response> => {
 
   const chave = process.env.EXCHANGERATE_KEY;
   if (!chave) {
-    return json(500, { ok: false, erro: 'A chave EXCHANGERATE_KEY não está configurada no servidor.' });
+    // Causa mais comum: a variável foi criada depois do último deploy, ou sem o escopo "Functions".
+    console.error('EXCHANGERATE_KEY ausente no ambiente da função.');
+    return json(500, {
+      ok: false,
+      erro: 'A chave EXCHANGERATE_KEY não chegou à função. Confira o escopo "Functions" da variável na Netlify e faça um novo deploy.'
+    });
   }
 
   // O plano gratuito só aceita USD como base; as outras moedas são cruzadas via USD.

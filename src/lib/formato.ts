@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 export function moeda(valor: number, codigo: string): string {
   return valor.toLocaleString('pt-BR', { style: 'currency', currency: codigo });
 }
@@ -17,4 +19,9 @@ export function lerNumero(texto: string): number {
     ? limpo.replace(/\./g, '').replace(',', '.')
     : soMilhar ? limpo.replace(/\./g, '') : limpo;
   return /^\d+(\.\d+)?$/.test(normalizado) ? Number(normalizado) : NaN;
+}
+
+/** Preenche a trilha do controle deslizante até o valor atual (usado no CSS como --progresso). */
+export function estiloFaixa(valor: number, maximo: number): CSSProperties {
+  return { '--progresso': `${Math.min(100, (valor / maximo) * 100)}%` } as CSSProperties;
 }

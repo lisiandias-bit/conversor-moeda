@@ -28,9 +28,9 @@ function lerPreferencias(): { forma: FormaPagamento; spreads: Spreads } {
 }
 
 const ROTULO_ORIGEM: Record<EstadoCotacoes['origem'], string> = {
-  online: 'Cotação comercial',
-  cache: 'Sem conexão · usando a última cotação salva',
-  demo: 'Cotação de demonstração (ambiente local)'
+  online: 'Câmbio ao vivo',
+  cache: 'Offline · última cotação salva',
+  demo: 'Cotação de demonstração'
 };
 
 export function App() {
@@ -50,36 +50,42 @@ export function App() {
   }, [prefs]);
 
   const spread = prefs.spreads[prefs.forma];
+  const pagamento = (
+    <Pagamento
+      forma={prefs.forma}
+      spread={spread}
+      onForma={(forma) => setPrefs((p) => ({ ...p, forma }))}
+      onSpread={(valor) => setPrefs((p) => ({ ...p, spreads: { ...p.spreads, [p.forma]: valor } }))}
+    />
+  );
 
   return (
-    <>
+    <div className="pagina">
+      <div className="ambiente" aria-hidden="true" />
+
       <header className="topo">
-        <span className="marca" aria-hidden="true">⇄</span> Escuta
-      </header>
-      <main>
-        <h1>Quanto custa de verdade?</h1>
-        <p className="subtitulo">Câmbio com IOF, spread do banco e imposto local — o valor que vai aparecer na sua fatura.</p>
-
+        <span className="logo">
+          <span className="marca" aria-hidden="true">⇄</span> Escuta
+        </span>
         {cotacoes && (
-          <p className={`status ${cotacoes.origem}`}>
-            {ROTULO_ORIGEM[cotacoes.origem]} ·{' '}
+          <span className={`status ${cotacoes.origem}`}>
+            {ROTULO_ORIGEM[cotacoes.origem]}
             <time dateTime={cotacoes.atualizadoEm}>
-              {new Date(cotacoes.atualizadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+              {new Date(cotacoes.atualizadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
             </time>
-          </p>
+          </span>
         )}
-        {erro && (
-          <p className="erro" role="alert">
-            Não foi possível carregar a cotação: {erro}
-          </p>
-        )}
+      </header>
 
-        <Pagamento
-          forma={prefs.forma}
-          spread={spread}
-          onForma={(forma) => setPrefs((p) => ({ ...p, forma }))}
-          onSpread={(valor) => setPrefs((p) => ({ ...p, spreads: { ...p.spreads, [p.forma]: valor } }))}
-        />
+      <main>
+        <div className="hero">
+          <h1>
+            Quanto custa <em>de verdade</em>?
+          </h1>
+          <p className="subtitulo">
+            Câmbio com IOF, spread do banco e imposto local: o valor que vai aparecer na sua fatura.
+          </p>
+        </div>
 
         <nav className="abas" aria-label="Ferramentas">
           <button type="button" aria-pressed={aba === 'custo'} onClick={() => setAba('custo')}>
@@ -90,14 +96,23 @@ export function App() {
           </button>
         </nav>
 
+        {erro && (
+          <p className="erro vidro bloco" role="alert">
+            Não foi possível carregar a cotação: {erro}
+          </p>
+        )}
         {!cotacoes && !erro && <p className="nota">Carregando cotação…</p>}
-        {cotacoes && aba === 'custo' && <CustoReal taxas={cotacoes.taxas} forma={prefs.forma} spread={spread} />}
-        {cotacoes && aba === 'multi' && <MultiMoedas taxas={cotacoes.taxas} forma={prefs.forma} spread={spread} />}
+        {cotacoes && aba === 'custo' && (
+          <CustoReal taxas={cotacoes.taxas} forma={prefs.forma} spread={spread} pagamento={pagamento} />
+        )}
+        {cotacoes && aba === 'multi' && (
+          <MultiMoedas taxas={cotacoes.taxas} forma={prefs.forma} spread={spread} pagamento={pagamento} />
+        )}
 
         <p className="rodape">
           Valores estimados. O IOF segue o Decreto 12.499/2025; confira as taxas do seu banco. Não é recomendação financeira.
         </p>
       </main>
-    </>
+    </div>
   );
 }
