@@ -146,7 +146,15 @@ export function App() {
         {cotacoes && (
           <div id="painel-ferramenta" role="tabpanel" aria-labelledby={`aba-${aba}`}>
             {aba === 'custo' ? (
-              <CustoReal taxas={cotacoes.taxas} disponiveis={disponiveis} forma={prefs.forma} spread={spread} pagamento={pagamento} />
+              <CustoReal
+                taxas={cotacoes.taxas}
+                disponiveis={disponiveis}
+                forma={prefs.forma}
+                spread={spread}
+                spreads={prefs.spreads}
+                onForma={(forma) => setPrefs((p) => ({ ...p, forma }))}
+                pagamento={pagamento}
+              />
             ) : (
               <MultiMoedas taxas={cotacoes.taxas} disponiveis={disponiveis} forma={prefs.forma} spread={spread} pagamento={pagamento} />
             )}
