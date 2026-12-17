@@ -1,0 +1,91 @@
+// Netlify Function: devolve a cotação comercial de várias moedas em reais.
+//
+// Usa o endpoint /live da API exchangerate.host (APILayer). A chave fica só no
+// servidor, em process.env.EXCHANGERATE_KEY (Netlify > Site configuration >
+// Environment variables).
+//
+// Uma única chamada traz todas as moedas, e o resultado fica em cache por 1 hora
+// (na memória da função e na CDN), em vez de uma chamada à API por conversão.
+
+const ENDPOINT = 'https://api.exchangerate.host/live';
+const MOEDAS = ['USD', 'EUR', 'GBP', 'ARS', 'CAD'];
+const CACHE_SEGUNDOS = 60 * 60;
+
+interface Cotacoes {
+  ok: true;
+  /** Quantos reais vale 1 unidade de cada moeda. */
+  taxas: Record<string, number>;
+  /** Momento da cotação na fonte (ISO 8601). */
+  atualizadoEm: string;
+}
+
+let cache: { dados: Cotacoes; expira: number } | null = null;
+
+function json(status: number, corpo: unknown, cacheavel = false): Response {
+  return new Response(JSON.stringify(corpo), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': cacheavel ? `public, max-age=300, s-maxage=${CACHE_SEGUNDOS}` : 'no-store'
+    }
+  });
+}
+
+export default async (req: Request): Promise<Response> => {
+  if (req.method !== 'GET') {
+    return json(405, { ok: false, erro: 'Método não permitido. Use GET.' });
+  }
+
+  if (cache && cache.expira > Date.now()) {
+    return json(200, cache.dados, true);
+  }
+
+  const chave = process.env.EXCHANGERATE_KEY;
+  if (!chave) {
+    return json(500, { ok: false, erro: 'A chave EXCHANGERATE_KEY não está configurada no servidor.' });
+  }
+
+  // O plano gratuito só aceita USD como base; as outras moedas são cruzadas via USD.
+  const parametros = new URLSearchParams({
+    access_key: chave,
+    currencies: ['BRL', ...MOEDAS.filter((m) => m !== 'USD')].join(',')
+  });
+
+  try {
+    const resposta = await fetch(`${ENDPOINT}?${parametros}`);
+    if (!resposta.ok) {
+      console.error('exchangerate.host HTTP', resposta.status, await resposta.text());
+      return json(502, { ok: false, erro: `A API de câmbio recusou o pedido (HTTP ${resposta.status}).` });
+    }
+
+    const dados = await resposta.json();
+    if (dados.success === false || !dados.quotes) {
+      console.error('exchangerate.host erro', dados.error);
+      return json(502, { ok: false, erro: dados.error?.info ?? 'A API de câmbio devolveu um erro.' });
+    }
+
+    const usdBrl = Number(dados.quotes.USDBRL);
+    if (!Number.isFinite(usdBrl) || usdBrl <= 0) {
+      return json(502, { ok: false, erro: 'A API de câmbio não devolveu a cotação do real.' });
+    }
+
+    const taxas: Record<string, number> = {};
+    for (const moeda of MOEDAS) {
+      const usdMoeda = moeda === 'USD' ? 1 : Number(dados.quotes[`USD${moeda}`]);
+      if (Number.isFinite(usdMoeda) && usdMoeda > 0) {
+        taxas[moeda] = usdBrl / usdMoeda;
+      }
+    }
+
+    const atualizadoEm = Number.isFinite(dados.timestamp)
+      ? new Date(dados.timestamp * 1000).toISOString()
+      : new Date().toISOString();
+
+    const resultado: Cotacoes = { ok: true, taxas, atualizadoEm };
+    cache = { dados: resultado, expira: Date.now() + CACHE_SEGUNDOS * 1000 };
+    return json(200, resultado, true);
+  } catch (falha) {
+    console.error('Falha ao contactar o exchangerate.host:', falha);
+    return json(502, { ok: false, erro: 'Não foi possível contactar a API de câmbio.' });
+  }
+};

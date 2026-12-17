@@ -1,0 +1,20 @@
+export function moeda(valor: number, codigo: string): string {
+  return valor.toLocaleString('pt-BR', { style: 'currency', currency: codigo });
+}
+
+export function porcento(fracao: number, casas = 2): string {
+  return (fracao * 100).toLocaleString('pt-BR', { maximumFractionDigits: casas }) + '%';
+}
+
+/** Aceita "1.250,50", "1250,50" ou "1250.50". Devolve NaN se não for número válido. */
+export function lerNumero(texto: string): number {
+  const limpo = texto.trim().replace(/\s/g, '');
+  if (!limpo) return NaN;
+  // Com vírgula, ela é o decimal e os pontos são milhar ("1.250,50").
+  // Sem vírgula, "1.250" ou "12.500.000" (grupos de 3) são milhar; senão o ponto é decimal ("19.99").
+  const soMilhar = /^\d{1,3}(\.\d{3})+$/.test(limpo);
+  const normalizado = limpo.includes(',')
+    ? limpo.replace(/\./g, '').replace(',', '.')
+    : soMilhar ? limpo.replace(/\./g, '') : limpo;
+  return /^\d+(\.\d+)?$/.test(normalizado) ? Number(normalizado) : NaN;
+}
