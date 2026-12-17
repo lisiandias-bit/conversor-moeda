@@ -80,6 +80,30 @@ function lerPedido(corpo: unknown): { mensagens: MensagemChat[]; contexto: Conte
   return { mensagens: limpas, contexto: { taxas: taxasLimpas, spreads: spreadsLimpos } };
 }
 
+/**
+ * Extrai a explicação do erro da OpenAI (ex.: "Incorrect API key provided",
+ * "Missing scopes: model.request") para mostrar ao usuário. Qualquer trecho que
+ * pareça uma chave é apagado antes, para nunca expor segredos.
+ */
+export function detalheOpenAI(bruto: string): string {
+  let mensagem = '';
+  let codigo = '';
+  try {
+    const erro = JSON.parse(bruto)?.error;
+    mensagem = String(erro?.message ?? '');
+    codigo = String(erro?.code ?? erro?.type ?? '');
+  } catch {
+    return '';
+  }
+  const limpa = mensagem
+    .replace(/sk-[A-Za-z0-9_\-*]+/g, '[chave oculta]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 240);
+  if (!limpa && !codigo) return '';
+  return ` Detalhe da OpenAI${codigo && codigo !== 'null' ? ` (${codigo})` : ''}: ${limpa}`;
+}
+
 async function chamarOpenAI(chave: string, modelo: string, mensagens: unknown[]) {
   const resposta = await fetch(ENDPOINT, {
     method: 'POST',
@@ -87,14 +111,18 @@ async function chamarOpenAI(chave: string, modelo: string, mensagens: unknown[])
     body: JSON.stringify({ model: modelo, messages: mensagens, tools: DEFINICOES_FERRAMENTAS })
   });
   if (!resposta.ok) {
-    console.error('OpenAI HTTP', resposta.status, await resposta.text());
+    const bruto = await resposta.text();
+    console.error('OpenAI HTTP', resposta.status, bruto);
     // Mensagens que ajudam a resolver sem precisar abrir os logs.
     const motivo: Record<number, string> = {
-      401: 'a chave OPENAI_API_KEY foi recusada (inválida, revogada ou de outra conta)',
+      401: 'a chave OPENAI_API_KEY foi recusada',
       404: `o modelo "${modelo}" não está disponível nesta conta; ajuste OPENAI_MODEL`,
       429: 'limite de uso ou créditos da conta OpenAI esgotados'
     };
-    throw new Error(`A IA recusou o pedido (HTTP ${resposta.status}${motivo[resposta.status] ? `: ${motivo[resposta.status]}` : ''}).`);
+    throw new Error(
+      `A IA recusou o pedido (HTTP ${resposta.status}${motivo[resposta.status] ? `: ${motivo[resposta.status]}` : ''}).` +
+        detalheOpenAI(bruto)
+    );
   }
   const dados = await resposta.json();
   const mensagem = dados.choices?.[0]?.message;

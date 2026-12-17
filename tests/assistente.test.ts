@@ -103,3 +103,27 @@ describe('função assistente', () => {
     expect((await resposta.json()).erro).toMatch(/401: a chave OPENAI_API_KEY foi recusada/);
   });
 });
+
+describe('detalheOpenAI', () => {
+  it('mostra o motivo da OpenAI e esconde qualquer trecho de chave', async () => {
+    const { detalheOpenAI } = await import('../netlify/functions/assistente');
+    const bruto = JSON.stringify({
+      error: { message: 'Incorrect API key provided: sk-proj-abc123****ELx4. You can find your API key at https://platform.openai.com/account/api-keys.', type: 'invalid_request_error', code: 'invalid_api_key' }
+    });
+    const detalhe = detalheOpenAI(bruto);
+    expect(detalhe).toContain('(invalid_api_key)');
+    expect(detalhe).toContain('Incorrect API key provided: [chave oculta]');
+    expect(detalhe).not.toMatch(/sk-|ELx4/);
+  });
+
+  it('mostra escopos faltando de chave restrita', async () => {
+    const { detalheOpenAI } = await import('../netlify/functions/assistente');
+    const bruto = JSON.stringify({ error: { message: 'You have insufficient permissions for this operation. Missing scopes: model.request.', code: null } });
+    expect(detalheOpenAI(bruto)).toBe(' Detalhe da OpenAI: You have insufficient permissions for this operation. Missing scopes: model.request.');
+  });
+
+  it('ignora corpo que não é JSON', async () => {
+    const { detalheOpenAI } = await import('../netlify/functions/assistente');
+    expect(detalheOpenAI('<html>erro</html>')).toBe('');
+  });
+});
