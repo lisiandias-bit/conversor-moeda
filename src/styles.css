@@ -19,6 +19,7 @@
   --lima-suave: rgba(201, 242, 107, .1);
   --lima-borda: rgba(201, 242, 107, .5);
   --lima-escuro: #10150a;    /* texto sobre lima: 14.9:1 */
+  --azul-sistema: #4da3ff;   /* só para imitar o ícone Compartilhar do iPhone */
 
   /* Semânticas (nunca só pela cor: sempre com texto ou ícone) */
   --alerta: #ffb3a1;
@@ -212,6 +213,37 @@ input[type="range"]::-moz-range-thumb {
 .extrato small { color: var(--suave); font-weight: 500; font-size: .8rem; font-variant-numeric: tabular-nums; }
 .extrato-valor { display: grid; justify-items: end; gap: 2px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .extrato-valor strong { color: var(--lima); font-size: 1.05rem; }
+
+/* Instalar o app */
+.botao-instalar {
+  display: inline-flex; align-items: center; gap: var(--e2); min-height: 44px; margin-top: var(--e4);
+  padding: 0 var(--e4) 0 var(--e3); border-radius: var(--pilula); cursor: pointer;
+  border: 1px solid var(--lima-borda); background: var(--lima-suave); color: var(--lima); font-weight: 700; font-size: .92rem;
+}
+.folha {
+  width: min(440px, calc(100vw - 32px)); max-height: 86dvh; padding: 0; border: 1px solid var(--borda-forte);
+  border-radius: var(--raio); background: var(--superficie); color: var(--texto); box-shadow: var(--sombra-flutuante);
+}
+.folha::backdrop { background: rgba(1, 8, 4, .6); }
+.folha-conteudo { display: grid; gap: var(--e4); padding: var(--e2) var(--e5) var(--e5); }
+.folha-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); }
+.folha-topo h2 { font-size: 1.2rem; letter-spacing: -.02em; }
+.folha-aviso { padding: var(--e3) var(--e4); border-radius: var(--raio-sm); background: rgba(245, 196, 107, .1); color: var(--aviso); line-height: 1.5; }
+.passos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e3); counter-reset: passo; }
+.passos li { display: flex; align-items: center; gap: var(--e3); line-height: 1.45; color: var(--suave); }
+.passos strong { color: var(--texto); }
+.passo-icone { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--raio-xs); background: var(--vidro-forte); color: var(--azul-sistema); }
+.passo-marca { background: url(/favicon.svg) center / 100% no-repeat; }
+.botao-primario {
+  min-height: 48px; border: 0; border-radius: var(--raio-sm); cursor: pointer;
+  background: var(--lima); color: var(--lima-escuro); font-weight: 750; font-size: 1rem;
+}
+@media (max-width: 640px) {
+  .folha {
+    width: 100%; max-width: none; margin: auto 0 0; border-radius: var(--raio) var(--raio) 0 0; border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
 
 /* Comparação das formas de pagamento: cada linha escolhe a forma */
 .comparar-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e2); }
