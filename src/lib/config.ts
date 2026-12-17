@@ -4,17 +4,7 @@
 // Decreto 12.499/2025 (vigente na data desta versão). Ao mudar a lei, atualize
 // SÓ este arquivo — o motor de cálculo lê tudo daqui.
 
-export type CodigoMoeda = 'USD' | 'EUR' | 'GBP' | 'ARS' | 'CAD';
-
-export const MOEDAS: Record<CodigoMoeda, { nome: string; bandeira: string }> = {
-  USD: { nome: 'Dólar americano', bandeira: '🇺🇸' },
-  EUR: { nome: 'Euro', bandeira: '🇪🇺' },
-  GBP: { nome: 'Libra esterlina', bandeira: '🇬🇧' },
-  ARS: { nome: 'Peso argentino', bandeira: '🇦🇷' },
-  CAD: { nome: 'Dólar canadense', bandeira: '🇨🇦' }
-};
-
-export const CODIGOS = Object.keys(MOEDAS) as CodigoMoeda[];
+export type { CodigoMoeda } from './moedas';
 
 export type FormaPagamento = 'credito' | 'debito' | 'especie';
 
@@ -54,11 +44,30 @@ export interface PresetImposto {
   nota?: string;
 }
 
-// Impostos sobre consumo que NÃO vêm na etiqueta (ou vêm, no caso do VAT).
-export const PRESETS_IMPOSTO: PresetImposto[] = [
-  { rotulo: 'Nenhum', taxa: 0, nota: 'Na Europa e no Reino Unido o VAT já vem no preço.' },
-  { rotulo: 'EUA · média 7%', taxa: 0.07, nota: 'O Sales Tax varia por estado e cidade (0% a ~10%).' },
-  { rotulo: 'Flórida 7%', taxa: 0.07 },
-  { rotulo: 'Nova York 8,875%', taxa: 0.08875 },
-  { rotulo: 'Canadá (ON) 13%', taxa: 0.13 }
-];
+// Impostos sobre consumo que NÃO vêm na etiqueta. Dependem do país da moeda:
+// nos EUA e no Canadá o imposto entra no caixa; na maior parte do mundo (IVA/VAT)
+// ele já vem no preço.
+const SEM_IMPOSTO: PresetImposto = {
+  rotulo: 'Já incluso no preço',
+  taxa: 0,
+  nota: 'Na maioria dos países o imposto (IVA/VAT) já vem na etiqueta.'
+};
+
+const PRESETS_POR_MOEDA: Record<string, PresetImposto[]> = {
+  USD: [
+    { rotulo: 'Sem imposto', taxa: 0, nota: 'Alguns estados, como Oregon e Delaware, não cobram sales tax.' },
+    { rotulo: 'Flórida 7%', taxa: 0.07, nota: 'O sales tax varia por estado e cidade (0% a ~10%) e é somado no caixa.' },
+    { rotulo: 'Texas 8,25%', taxa: 0.0825, nota: 'O sales tax varia por estado e cidade (0% a ~10%) e é somado no caixa.' },
+    { rotulo: 'Nova York 8,875%', taxa: 0.08875, nota: 'O sales tax varia por estado e cidade (0% a ~10%) e é somado no caixa.' }
+  ],
+  CAD: [
+    { rotulo: 'Alberta 5%', taxa: 0.05, nota: 'No Canadá o imposto (GST/HST/PST) é somado no caixa.' },
+    { rotulo: 'Col. Britânica 12%', taxa: 0.12, nota: 'No Canadá o imposto (GST/HST/PST) é somado no caixa.' },
+    { rotulo: 'Ontário 13%', taxa: 0.13, nota: 'No Canadá o imposto (GST/HST/PST) é somado no caixa.' },
+    { rotulo: 'Quebec 14,975%', taxa: 0.14975, nota: 'No Canadá o imposto (GST/HST/PST) é somado no caixa.' }
+  ]
+};
+
+export function presetsImposto(moeda: string): PresetImposto[] {
+  return PRESETS_POR_MOEDA[moeda] ?? [SEM_IMPOSTO];
+}

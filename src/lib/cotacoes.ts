@@ -1,6 +1,6 @@
 import type { CodigoMoeda } from './config';
 
-export type Taxas = Partial<Record<CodigoMoeda, number>>;
+export type Taxas = Record<CodigoMoeda, number>;
 
 export interface EstadoCotacoes {
   taxas: Taxas;
@@ -12,7 +12,11 @@ export interface EstadoCotacoes {
 const CHAVE_LOCAL = 'cambio:cotacoes';
 
 // Só usados em desenvolvimento local (npm run dev), quando a função não está disponível.
-const TAXAS_DEMO: Taxas = { USD: 5.5, EUR: 6.4, GBP: 7.3, ARS: 0.0045, CAD: 3.95 };
+const TAXAS_DEMO: Taxas = {
+  USD: 5.5, EUR: 6.4, GBP: 7.3, ARS: 0.0045, CAD: 3.95, CLP: 0.0058, UYU: 0.137, MXN: 0.3,
+  JPY: 0.036, CHF: 6.9, PYG: 0.00069, AUD: 3.6, COP: 0.0013, PEN: 1.47, CNY: 0.76, THB: 0.16,
+  ZAR: 0.3, AED: 1.5, TRY: 0.14, XOF: 0.0098, NZD: 3.2, KRW: 0.0039, INR: 0.064, BOB: 0.8
+};
 
 function lerLocal(): EstadoCotacoes | null {
   try {

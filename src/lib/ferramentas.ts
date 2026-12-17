@@ -4,10 +4,11 @@
 // Quem calcula é o mesmo motor da tela (custoReal.ts), com as mesmas cotações
 // que o usuário está vendo. Assim os números do chat batem com os do app.
 
-import { CODIGOS, FORMAS_PAGAMENTO, MOEDAS, type CodigoMoeda, type FormaPagamento } from './config';
+import { FORMAS_PAGAMENTO, type CodigoMoeda, type FormaPagamento } from './config';
+import { moedaConhecida } from './moedas';
 import { arredondar, calcularCustoReal, quantoRende } from './custoReal';
 
-export type Taxas = Partial<Record<CodigoMoeda, number>>;
+export type Taxas = Record<CodigoMoeda, number>;
 export type Spreads = Partial<Record<FormaPagamento, number>>;
 
 /** Contexto que vem do app: cotações e spreads configurados pelo usuário. */
@@ -31,7 +32,7 @@ export const DEFINICOES_FERRAMENTAS = [
         type: 'object',
         properties: {
           preco: { type: 'number', description: 'Preço na etiqueta, na moeda estrangeira.' },
-          moeda: { type: 'string', enum: CODIGOS, description: 'Moeda do preço.' },
+          moeda: { type: 'string', description: 'Código ISO 4217 da moeda do preço, em maiúsculas. Ex.: USD, EUR, JPY, CLP.' },
           imposto_local_pct: {
             type: 'number',
             description: 'Imposto local NÃO incluso na etiqueta, em %. Ex.: 7 para a Flórida. Use 0 se não houver ou se já estiver incluso (VAT europeu).'
@@ -54,7 +55,7 @@ export const DEFINICOES_FERRAMENTAS = [
         type: 'object',
         properties: {
           reais: { type: 'number', description: 'Valor em reais.' },
-          moeda: { type: 'string', enum: CODIGOS },
+          moeda: { type: 'string', description: 'Código ISO 4217 da moeda, em maiúsculas. Ex.: USD, EUR, JPY.' },
           forma_pagamento: { type: 'string', enum: FORMAS },
           spread_pct: { type: 'number', description: 'Spread em %. Omita para usar o configurado no app.' }
         },
@@ -106,9 +107,9 @@ function numero(valor: unknown, nome: string, { opcional = false } = {}): number
 }
 
 function moedaValida(valor: unknown, ctx: Contexto): { moeda: CodigoMoeda; cotacao: number } {
-  const moeda = String(valor ?? '').toUpperCase() as CodigoMoeda;
-  if (!(moeda in MOEDAS)) {
-    throw new ErroFerramenta(`Moeda não suportada: ${valor}. Disponíveis: ${CODIGOS.join(', ')}.`);
+  const moeda = String(valor ?? '').trim().toUpperCase();
+  if (!moedaConhecida(moeda)) {
+    throw new ErroFerramenta(`Moeda não suportada: ${valor}. Use um código ISO 4217, como USD, EUR ou JPY.`);
   }
   const cotacao = ctx.taxas[moeda];
   if (!cotacao || !Number.isFinite(cotacao) || cotacao <= 0) {
