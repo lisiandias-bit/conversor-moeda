@@ -58,3 +58,16 @@ export const IconeRecibo = () => (
     <path d="M9 8h6M9 12h6" />
   </svg>
 );
+
+export const IconeFaisca = () => (
+  <svg {...base}>
+    <path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z" />
+    <path d="M19 15.5c.2 1.4.9 2.1 2.3 2.3-1.4.2-2.1.9-2.3 2.3-.2-1.4-.9-2.1-2.3-2.3 1.4-.2 2.1-.9 2.3-2.3Z" />
+  </svg>
+);
+
+export const IconeEnviar = () => (
+  <svg {...base}>
+    <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+  </svg>
+);
