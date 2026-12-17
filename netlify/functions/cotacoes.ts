@@ -43,7 +43,7 @@ export default async (req: Request): Promise<Response> => {
     return json(200, cache.dados, true);
   }
 
-  const chave = process.env.EXCHANGERATE_KEY;
+  const chave = process.env.EXCHANGERATE_KEY?.trim();
   if (!chave) {
     // Causa mais comum: a variável foi criada depois do último deploy, ou sem o escopo "Functions".
     console.error('EXCHANGERATE_KEY ausente no ambiente da função.');

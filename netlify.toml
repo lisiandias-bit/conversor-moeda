@@ -10,3 +10,8 @@
   from = "/api/cotacoes"
   to = "/.netlify/functions/cotacoes"
   status = 200
+
+[[redirects]]
+  from = "/api/assistente"
+  to = "/.netlify/functions/assistente"
+  status = 200

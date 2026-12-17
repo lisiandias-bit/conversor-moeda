@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Assistente } from './components/Assistente';
 import { CustoReal } from './components/CustoReal';
 import { MultiMoedas } from './components/MultiMoedas';
 import { Pagamento } from './components/Pagamento';
 import { FORMAS_PAGAMENTO, type FormaPagamento } from './lib/config';
 import { carregarCotacoes, type EstadoCotacoes } from './lib/cotacoes';
 
-type Aba = 'custo' | 'multi';
+type Aba = 'custo' | 'multi' | 'assistente';
 type Spreads = Record<FormaPagamento, number>;
 
 const CHAVE_PREFERENCIAS = 'cambio:preferencias';
@@ -89,10 +90,13 @@ export function App() {
 
         <nav className="abas" aria-label="Ferramentas">
           <button type="button" aria-pressed={aba === 'custo'} onClick={() => setAba('custo')}>
-            Custo de uma compra
+            Uma compra
           </button>
           <button type="button" aria-pressed={aba === 'multi'} onClick={() => setAba('multi')}>
             Várias moedas
+          </button>
+          <button type="button" aria-pressed={aba === 'assistente'} onClick={() => setAba('assistente')}>
+            Assistente
           </button>
         </nav>
 
@@ -104,6 +108,9 @@ export function App() {
         {!cotacoes && !erro && <p className="nota">Carregando cotação…</p>}
         {cotacoes && aba === 'custo' && (
           <CustoReal taxas={cotacoes.taxas} forma={prefs.forma} spread={spread} pagamento={pagamento} />
+        )}
+        {cotacoes && aba === 'assistente' && (
+          <Assistente contexto={{ taxas: cotacoes.taxas, spreads: prefs.spreads }} />
         )}
         {cotacoes && aba === 'multi' && (
           <MultiMoedas taxas={cotacoes.taxas} forma={prefs.forma} spread={spread} pagamento={pagamento} />
