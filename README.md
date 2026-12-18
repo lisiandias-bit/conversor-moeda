@@ -1,8 +1,15 @@
 # Escuta · Câmbio de verdade
 
-**App no ar:** https://conversor-moeda-escuta.netlify.app (em inglês: [/en/](https://conversor-moeda-escuta.netlify.app/en/))
-
 O Escuta mostra quanto uma compra no exterior custa **de verdade** na sua moeda: o preço da etiqueta, mais o imposto que não está nela, mais o spread do banco e o IOF ou a taxa do cartão.
+
+## Links
+
+| | |
+|---|---|
+| **App no ar** | https://conversor-moeda-escuta.netlify.app (em inglês: [/en/](https://conversor-moeda-escuta.netlify.app/en/)) |
+| **Pitch em vídeo (30 s)** | [Assistir no Google Drive](https://drive.google.com/file/d/1r9KRXLwR-f9VGx4caqUYAIkqHoCtwKKC/view): o problema, a solução e a demonstração do app, com narração |
+| **Motion design (35 s)** | [Assistir no Google Drive](https://drive.google.com/file/d/15mKWN0BbR9TZw5aMlN_wLT_fYhHJDfeM/view): apresentação visual do app, com as interações, o assistente e as versões web e celular |
+| **Pasta com os vídeos** | [Google Drive](https://drive.google.com/drive/folders/18JUh0aNVVPr-_5M8FmWrvFNKCW8C6yfG?usp=drive_link) |
 
 ## O problema
 
